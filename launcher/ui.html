@@ -6,7 +6,7 @@
 <style>
 :root{--ink:#0f172a;--sub:#334155;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--ok:#0f766e;--bad:#b91c1c}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden;word-break:keep-all}
 .screen{display:none;height:100%;flex-direction:column;padding:24px 30px 22px;gap:16px}
 .screen.on{display:flex}
 .kicker{margin:0;font-size:12px;font-weight:700;color:var(--brand)}
@@ -78,15 +78,27 @@ input.bad{border-color:#dc2626}
     </div>
   </div>
   <div class="bar"><div style="width:100%;background:var(--ok)"></div></div>
-  <p class="p">담당자가 곧 접속합니다. 아래와 같은 창이 뜨면 <b style="color:var(--ink)">수락</b>을 눌러 주세요.</p>
-  <div class="prompt" aria-hidden="true">
-    <div class="av">DW</div>
-    <div style="flex:1;min-width:0">
-      <p style="margin:0;font-size:13px;font-weight:700;color:#1e1b4b">DW Tech 담당자</p>
-      <p style="margin:2px 0 0;font-size:12px;color:#4338ca">원격 연결을 요청합니다</p>
+  <p class="p">담당자가 곧 접속합니다. 아래와 같은 창이 뜨면 수락해 주세요.</p>
+  <div style="display:flex;gap:16px;align-items:center" aria-hidden="true">
+    <!-- 실제 RustDesk 수락 창을 줄여 그린 예시 -->
+    <div style="width:150px;flex:none;border:1px solid #cbd5e1;border-radius:8px;padding:7px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.08)">
+      <div style="display:flex;align-items:center;gap:6px;padding:6px;border-radius:6px;background:#0ea5e9">
+        <div style="width:24px;height:24px;border-radius:5px;background:#7e22ce;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center">담</div>
+        <div style="color:#fff;line-height:1.2"><div style="font-size:10px;font-weight:700">담당자 이름</div><div style="font-size:8px">(000000000)</div></div>
+      </div>
+      <div style="margin:6px 0;padding:6px;border-radius:6px;background:#f1f5f9;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">
+        <i style="height:12px;border-radius:3px;background:#2563eb"></i><i style="height:12px;border-radius:3px;background:#2563eb"></i><i style="height:12px;border-radius:3px;background:#2563eb"></i><i style="height:12px;border-radius:3px;background:#2563eb"></i>
+      </div>
+      <div style="height:16px;border-radius:4px;background:#15803d;color:#fff;font-size:8px;display:flex;align-items:center;justify-content:center">수락 및 권한 상승</div>
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <div style="flex:1;height:16px;border-radius:4px;background:#2563eb;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;outline:2px dashed #f59e0b;outline-offset:2px">수락</div>
+        <div style="flex:1;height:16px;border-radius:4px;border:1px solid #2563eb;color:#2563eb;font-size:9px;display:flex;align-items:center;justify-content:center">취소</div>
+      </div>
     </div>
-    <span class="chip" style="background:var(--brand);color:#fff;font-weight:700;outline:2px dashed #f59e0b;outline-offset:3px">수락</span>
-    <span class="chip" style="background:#fff;border:1px solid #c7d2fe;color:#4338ca">거부</span>
+    <div style="font-size:13px;line-height:1.65;color:var(--sub)">
+      <b style="color:var(--ink)">파란색 [수락]</b> 버튼을 누르면 연결됩니다.<br>
+      초록색 [수락 및 권한 상승]은 담당자가 요청할 때만 눌러 주세요.
+    </div>
   </div>
   <div class="foot">
     <p class="note">원격을 끝내려면 <b>연결 끊기</b>를 누르세요.<br>이 창을 닫아도 즉시 종료됩니다.</p>

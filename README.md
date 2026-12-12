@@ -19,6 +19,12 @@ cd launcher
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.serverBase=http://서버주소" -o dist/DWTech-Remote.exe .
 ```
 
+아이콘·파일 정보(`rsrc_windows_amd64.syso`)를 다시 만들 때 (`assets/icon.ico` 수정 후):
+
+```bash
+cd launcher/tools/mkrsrc && go run . ../../assets/icon.ico ../../rsrc_windows_amd64.syso 1.1.1
+```
+
 ## 원격 연결 흐름
 
 1. 관리자 화면 **원격 세션** 탭에서 6자리 코드 발급 → 고객에게 전달 (1시간 유효)

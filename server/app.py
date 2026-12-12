@@ -43,6 +43,14 @@ MAX_JSON = 64 * 1024
 
 TICKET_STATUSES = ["대기중", "진행중", "완료"]
 
+# 업무 카드 2번 (청구 관련 표현은 쓰지 않음)
+EMR_SERVICE = {
+    "icon": "stethoscope",
+    "title": "EMR(전자차트) 연동 오류 · 프로그램 실행 오류 해결",
+    "desc": "의사랑·이지스(Eghis) 등 전자차트의 연동 오류와 각종 진료 프로그램이 실행되지 않는 문제를 원인부터 찾아 해결하고, 장비·프로그램 간 연동 작업을 깔끔하게 마무리합니다.",
+    "tags": ["EMR 연동 오류", "실행 오류 해결", "프로그램 연동"],
+}
+
 DEFAULT_SITE = {
     "brand": {
         "name": "DW Tech",
@@ -58,9 +66,7 @@ DEFAULT_SITE = {
         {"icon": "monitor-cog", "title": "진료실·원무과 PC 세팅 및 유지보수",
          "desc": "듀얼 모니터 구성, 윈도우 최적화, 불필요한 백그라운드 정리 및 정기 하드웨어 점검으로 쾌적한 진료 환경을 유지합니다.",
          "tags": ["진료실 PC", "원무과 수납", "성능 최적화"]},
-        {"icon": "stethoscope", "title": "EMR(전자차트) · 청구 프로그램 보조",
-         "desc": "의사랑, 이지스(Eghis) 등 주요 의원급 전자차트 실행 오류, DB 연결 점검, 심사청구 모듈 및 백업 환경 보조를 지원합니다.",
-         "tags": ["의사랑", "이지스(Eghis)", "청구·백업 보조"]},
+        EMR_SERVICE,
         {"icon": "printer", "title": "의료 주변기기 · 네트워크 인프라 관리",
          "desc": "처방전 양면 프린터, 라벨 프린터, 바코드 스캐너, 카드단말기 연동 및 원내 유·무선 네트워크·망 분리를 구축합니다.",
          "tags": ["처방전 프린터", "카드단말기", "원내 네트워크"]},
@@ -109,6 +115,17 @@ def init_db():
         )
         if not c.execute("SELECT 1 FROM settings WHERE k='site'").fetchone():
             c.execute("INSERT INTO settings VALUES ('site', ?)", (json.dumps(DEFAULT_SITE, ensure_ascii=False),))
+        else:
+            # 예전 문구("청구 프로그램 보조") 카드를 새 문구로 한 번만 바꾼다
+            row = c.execute("SELECT v FROM settings WHERE k='site'").fetchone()
+            site = json.loads(row["v"])
+            changed = False
+            for i, srv in enumerate(site.get("services", [])):
+                if srv.get("title") == "EMR(전자차트) · 청구 프로그램 보조":
+                    site["services"][i] = dict(EMR_SERVICE)
+                    changed = True
+            if changed:
+                c.execute("UPDATE settings SET v=? WHERE k='site'", (json.dumps(site, ensure_ascii=False),))
 
 
 def get_setting(key, default=None):
