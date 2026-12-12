@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DW Tech | 병의원 전산·원격지원 및 IT 인프라 통합 포털</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+            },
+            medical: {
+              50: '#f0fdfa',
+              500: '#14b8a6',
+              600: '#0d9488',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Pretendard', sans-serif; }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .hero-grid {
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- 상단 네비게이션 -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- 로고 -->
+      <a href="#top" onclick="switchView('public')" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-medical-600 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span id="nav-brand-name" class="text-lg font-extrabold tracking-tight text-slate-900">DW Tech</span>
+          <span class="hidden sm:inline-block ml-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-100">Medical IT Care</span>
+        </div>
+      </a>
+
+      <!-- 메인 메뉴 (일반 사용자 뷰) -->
+      <nav id="public-nav-links" class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#services" class="hover:text-brand-600 transition-colors">핵심 업무 영역</a>
+        <a href="#coverage" class="hover:text-brand-600 transition-colors">지원 대상·권역</a>
+        <a href="#downloads" class="hover:text-brand-600 transition-colors">병의원 자료실</a>
+        <a href="#remote" class="hover:text-brand-600 transition-colors">실시간 원격지원</a>
+      </nav>
+
+      <!-- 우측 액션 버튼 -->
+      <div class="flex items-center gap-2.5">
+        <div id="status-badge-nav" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="nav-status-text">원격지원 즉시 가능</span>
+        </div>
+
+        <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-sm">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span id="admin-btn-label">관리자 페이지</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 1. 일반 사용자 메인 페이지 뷰 (PUBLIC VIEW)                 -->
+  <!-- ========================================================= -->
+  <main id="public-view">
+    <!-- 히어로 섹션 -->
+    <section id="top" class="relative overflow-hidden pt-14 pb-20 lg:pt-20 lg:pb-28 hero-grid border-b border-slate-200/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-semibold text-brand-700 mb-6">
+            <i data-lucide="shield-check" class="w-4 h-4 text-medical-600"></i>
+            <span id="hero-badge">병의원 전용 전산 유지보수 · 원격 기술지원 파트너</span>
+          </div>
+
+          <h1 id="hero-title" class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.18] mb-6">
+            진료에만 집중하실 수 있도록,<br/>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-medical-600">병의원 전산 업무</span>를 빈틈없이 보조합니다.
+          </h1>
+
+          <p id="hero-subtitle" class="text-base sm:text-lg text-slate-600 leading-relaxed mb-8 max-w-2xl">
+            진료실·원무과 PC 세팅부터 의사랑·이지스(Eghis) 등 전자차트(EMR) 환경 보조, 처방전 프린터·바코드·네트워크 장애까지 빠르고 정확하게 해결해 드립니다.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3.5">
+            <a href="#remote" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-md shadow-brand-600/20 transition-all">
+              <i data-lucide="monitor-play" class="w-4 h-4"></i>
+              실시간 원격지원 연결
+            </a>
+            <a href="#downloads" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm transition-all">
+              <i data-lucide="folder-down" class="w-4 h-4 text-brand-600"></i>
+              필수 프로그램·자료실
+            </a>
+          </div>
+
+          <!-- 핵심 신뢰 지표 -->
+          <div class="grid grid-cols-3 gap-4 sm:gap-8 mt-12 pt-8 border-t border-slate-200/80 max-w-xl">
+            <div>
+              <p class="text-xs font-medium text-slate-500">원격 연결 방식</p>
+              <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">코드 입력 후 바로</p>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">주요 지원 EMR</p>
+              <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">의사랑 · 이지스 등</p>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">지원 방식</p>
+              <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">원격 + 현장 방문</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 핵심 업무 영역 (관리자 페이지에서 수정 가능) -->
+    <section id="services" class="py-20 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Core Services</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">병의원 맞춤 전산 보조 영역</h2>
+          </div>
+          <p class="text-sm text-slate-500 max-w-md">
+            진료 흐름이 끊기지 않도록 병의원 특화 하드웨어·소프트웨어·네트워크 전반을 체계적으로 지원합니다.
+          </p>
+        </div>
+
+        <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 지원 대상 및 가능 권역 -->
+    <section id="coverage" class="py-20 bg-slate-50 border-y border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <!-- 지원 가능 의료기관 및 진료과목 -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-7 sm:p-8 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold mb-4">
+                <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+                지원 가능 의료기관 및 시스템
+              </div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3">
+                1·2차 병의원 및 신규 개원 전산 환경 완벽 대응
+              </h3>
+              <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                진료과별 특수 장비 연동부터 원무과 수납·청구 PC, 대기실 순번기·모니터까지 원내 모든 IT 자산을 통합 관리합니다.
+              </p>
+
+              <div id="target-tags-container" class="flex flex-wrap gap-2 mb-6">
+                <!-- JS 동적 렌더링 -->
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-4">
+              <div class="text-xs sm:text-sm text-slate-600">
+                <span class="font-bold text-slate-900">방문 지원 가능 권역:</span>
+                <span id="coverage-region-text" class="ml-1">전북 전지역 (전주·군산·익산·완주 등) 및 전국 실시간 원격 지원</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 직접 문의 / 빠른 연락 카드 -->
+          <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-900 to-brand-900 text-white rounded-2xl p-7 sm:p-8 shadow-md flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-medical-400 text-xs font-semibold mb-4">
+                Direct IT Desk
+              </span>
+              <h3 class="text-xl sm:text-2xl font-extrabold mb-3">
+                전산 담당자 없이도 든든한<br/>전담 엔지니어 핫라인
+              </h3>
+              <p class="text-sm text-slate-300 leading-relaxed mb-6">
+                갑작스러운 차트 멈춤, 처방전 출력 오류, 인터넷 단절 시 당황하지 마시고 바로 연락 주세요.
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <div id="contact-phone-row" class="hidden p-3.5 rounded-xl bg-white/10 border border-white/10 items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <i data-lucide="phone-call" class="w-4 h-4 text-medical-400"></i>
+                  <span class="text-xs text-slate-300">직통 기술지원</span>
+                </div>
+                <span id="contact-phone-display" class="text-sm font-bold tracking-wide"></span>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-white/10 border border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <i data-lucide="message-square" class="w-4 h-4 text-amber-400"></i>
+                  <span class="text-xs text-slate-300">카카오톡 채널 / ID</span>
+                </div>
+                <span id="contact-kakao-display" class="text-sm font-bold">aa8061</span>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-white/10 border border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <i data-lucide="clock" class="w-4 h-4 text-brand-400"></i>
+                  <span class="text-xs text-slate-300">운영 및 원격 시간</span>
+                </div>
+                <span id="contact-hours-display" class="text-xs sm:text-sm font-semibold">평일 08:30 ~ 19:00 (긴급 예약 가능)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 병의원 전용 파일 자료실 -->
+    <section id="downloads" class="py-20 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-medical-600">Download Center</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">병의원 필수 프로그램 · 드라이버 자료실</h2>
+            <p class="text-sm text-slate-500 mt-1.5">원격 접속 클라이언트, 처방전 프린터 통합 드라이버, 보안 점검표를 바로 다운로드하세요.</p>
+          </div>
+
+          <!-- 검색창 -->
+          <div class="relative w-full md:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="file-search-input" oninput="renderFiles()" placeholder="파일명, 드라이버, EMR 검색..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all" />
+          </div>
+        </div>
+
+        <!-- 카테고리 필터 탭 -->
+        <div class="flex flex-wrap items-center gap-2 mb-6" id="file-category-tabs">
+          <button onclick="setFileCategory('전체')" class="file-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white transition-all">전체</button>
+          <button onclick="setFileCategory('원격접속')" class="file-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">원격접속</button>
+          <button onclick="setFileCategory('EMR/차트보조')" class="file-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">EMR/차트보조</button>
+          <button onclick="setFileCategory('프린터/주변기기')" class="file-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">프린터/주변기기</button>
+          <button onclick="setFileCategory('보안/매뉴얼')" class="file-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">보안/매뉴얼</button>
+        </div>
+
+        <!-- 파일 리스트 -->
+        <div id="files-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 실시간 원격 지원 센터 -->
+    <section id="remote" class="py-20 bg-slate-50 border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-600">Remote Support Desk</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">실시간 원격 지원 및 장애 접수</h2>
+          <p class="text-sm text-slate-500 mt-2">
+            담당 엔지니어에게 안내받은 6자리 접속 코드를 입력하세요. 코드가 없으시면 아래 접수 양식이나 카카오톡으로 먼저 연락 주세요.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- 좌측: 6자리 원격 코드 즉시 연결 -->
+          <div class="lg:col-span-5 bg-white rounded-2xl p-7 border border-slate-200 shadow-xs">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <i data-lucide="radio" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">원격 세션 코드 연결</h3>
+                <div class="flex gap-1.5 mt-1" aria-hidden="true">
+                  <span data-step-dot="1" class="h-1.5 w-8 rounded-full bg-brand-600"></span>
+                  <span data-step-dot="2" class="h-1.5 w-8 rounded-full bg-slate-200"></span>
+                  <span data-step-dot="3" class="h-1.5 w-8 rounded-full bg-slate-200"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1단계: 코드 입력 -->
+            <div id="rstep-1" class="space-y-4">
+              <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <strong>1단계.</strong> 전화나 카카오톡으로 안내받은 <strong>6자리 숫자 코드</strong>를 입력하세요.
+              </p>
+              <input type="text" id="remote-code-input" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"
+                class="w-full text-center tracking-[0.45em] text-2xl font-extrabold py-3.5 px-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600 bg-slate-50 focus:bg-white" />
+              <p id="rstep-1-error" class="hidden text-xs font-semibold text-rose-600"></p>
+              <button id="rstep-1-btn" onclick="handleCodeConnect()" class="w-full py-3.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                코드 확인
+              </button>
+            </div>
+
+            <!-- 2단계: 프로그램 받기 -->
+            <div id="rstep-2" class="hidden space-y-4">
+              <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <strong>2단계.</strong> 원격 프로그램을 받아 실행하세요. 설치하지 않아도 됩니다.
+              </p>
+              <a id="rstep-2-download" href="#" class="w-full py-3.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                원격 프로그램 받기 (Windows)
+              </a>
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                <strong>파란색 "Windows의 PC 보호" 창이 뜨면</strong><br/>
+                <strong>추가 정보</strong>를 누른 뒤 <strong>실행</strong>을 누르세요. 개인이 운영하는 프로그램이라 한 번 확인을 요청하는 것이며 바이러스가 아닙니다.
+              </div>
+              <button onclick="showRemoteStep(3)" class="w-full py-3 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all">
+                프로그램을 실행했어요
+              </button>
+              <p class="text-[11px] text-slate-400">Mac을 쓰시면 카카오톡으로 알려주세요. 별도로 안내해 드립니다.</p>
+            </div>
+
+            <!-- 3단계: ID·비밀번호 입력 -->
+            <div id="rstep-3" class="hidden space-y-3.5">
+              <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <strong>3단계.</strong> 실행한 프로그램 왼쪽에 보이는 <strong>ID</strong>와 <strong>일회용 비밀번호</strong>를 그대로 입력하세요.
+              </p>
+              <div>
+                <label for="rd-id-input" class="block text-xs font-bold text-slate-700 mb-1.5">ID (숫자)</label>
+                <input type="text" id="rd-id-input" inputmode="numeric" autocomplete="off" placeholder="예: 123 456 789"
+                  class="w-full px-3.5 py-3 text-lg font-bold tracking-wider rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+              <div>
+                <label for="rd-pw-input" class="block text-xs font-bold text-slate-700 mb-1.5">일회용 비밀번호</label>
+                <input type="text" id="rd-pw-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="프로그램 화면의 비밀번호"
+                  class="w-full px-3.5 py-3 text-lg font-bold tracking-wider rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+              <div>
+                <label for="rd-clinic-input" class="block text-xs font-bold text-slate-700 mb-1.5">병의원명 (선택)</label>
+                <input type="text" id="rd-clinic-input" autocomplete="organization" placeholder="예: 전주하나내과의원"
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600" />
+              </div>
+              <p id="rstep-3-error" class="hidden text-xs font-semibold text-rose-600"></p>
+              <button id="rstep-3-btn" onclick="handleRemoteSubmit()" class="w-full py-3.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition-all">
+                연결 요청 보내기
+              </button>
+              <button onclick="showRemoteStep(2)" class="w-full text-xs text-slate-500 hover:text-slate-700 py-1">← 프로그램 다시 받기</button>
+            </div>
+
+            <!-- 완료 -->
+            <div id="rstep-4" class="hidden space-y-3 text-center py-4">
+              <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check" class="w-7 h-7"></i>
+              </div>
+              <h4 class="text-base font-extrabold text-slate-900">연결 요청이 전달되었습니다</h4>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                곧 엔지니어가 접속합니다. 프로그램 창은 <strong>닫지 말고</strong> 그대로 두세요.<br/>
+                원격 중에도 언제든 창을 닫으면 즉시 종료됩니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- 우측: 병의원 원격/방문 지원 접수 폼 -->
+          <div class="lg:col-span-7 bg-white rounded-2xl p-7 border border-slate-200 shadow-xs">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1">원격 · 방문 지원 빠른 접수</h3>
+            <p class="text-xs text-slate-500 mb-6">접수된 내용은 관리자 대시보드로 즉시 전달되어 담당 엔지니어가 연락드립니다.</p>
+
+            <form id="support-ticket-form" onsubmit="handleTicketSubmit(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">병의원명 *</label>
+                  <input type="text" id="ticket-clinic" required placeholder="예: 전주하나내과의원"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">요청 부서 / 위치 *</label>
+                  <select id="ticket-dept" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                    <option value="원무과 / 접수수납">원무과 / 접수수납</option>
+                    <option value="제1진료실">제1진료실</option>
+                    <option value="제2진료실 / 처치실">제2진료실 / 처치실</option>
+                    <option value="검사·방사선실">검사·방사선실</option>
+                    <option value="원장실 / 행정실">원장실 / 행정실</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">담당자 연락처 *</label>
+                  <input type="tel" id="ticket-phone" required placeholder="예: 063-000-0000 또는 휴대폰"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">장애 / 요청 유형 *</label>
+                  <select id="ticket-category" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                    <option value="EMR / 전자차트 오류 (의사랑, 이지스 등)">EMR / 전자차트 오류 (의사랑, 이지스 등)</option>
+                    <option value="처방전 · 라벨 프린터 / 스캐너 출력 오류">처방전 · 라벨 프린터 / 스캐너 출력 오류</option>
+                    <option value="PC 부팅 불가 · 속도 저하 · 윈도우 점검">PC 부팅 불가 · 속도 저하 · 윈도우 점검</option>
+                    <option value="원내 인터넷 · 공유기 · 네트워크 단절">원내 인터넷 · 공유기 · 네트워크 단절</option>
+                    <option value="신규 PC 세팅 · 개원 / 이전 전산 상담">신규 PC 세팅 · 개원 / 이전 전산 상담</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">상세 증상 메모</label>
+                <textarea id="ticket-desc" rows="3" placeholder="오류 메시지 내용이나 필요한 작업 내용을 간단히 적어주세요."
+                  class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+              </div>
+
+              <div class="pt-1 flex items-center justify-between gap-4">
+                <span class="text-xs text-slate-400">접수 즉시 DW Tech 관리자 화면에 등록됩니다.</span>
+                <button type="submit" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all shadow-sm">
+                  지원 요청 접수하기
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 2. 전용 관리자 페이지 뷰 (ADMIN VIEW)                       -->
+  <!-- ========================================================= -->
+  <section id="admin-view" class="hidden min-h-screen bg-slate-100 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- 관리자 상단 헤더 -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-brand-600 text-white text-[11px] font-bold">ADMIN PORTAL</span>
+            <h1 class="text-xl font-extrabold text-slate-900">DW Tech 홈페이지 통합 관리</h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">저장한 내용은 서버에 기록되어 모든 방문자의 홈페이지에 바로 반영됩니다.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="adminLogout()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 transition-all">
+            로그아웃
+          </button>
+          <button onclick="switchView('public')" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1.5">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            홈페이지로 돌아가기
+          </button>
+        </div>
+      </div>
+
+      <!-- 관리자 탭 메뉴 -->
+      <div class="flex flex-wrap gap-2 mb-6">
+        <button data-tab="sessions" onclick="setAdminTab('sessions')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+          1. 원격 세션 (코드 발급 · 연결)
+          <span id="admin-session-count" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span>
+        </button>
+        <button data-tab="tickets" onclick="setAdminTab('tickets')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5">
+          2. 지원 접수 내역
+          <span id="admin-ticket-count" class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px]">0</span>
+        </button>
+        <button data-tab="general" onclick="setAdminTab('general')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold">
+          3. 브랜드 · 기본정보 · 연락처
+        </button>
+        <button data-tab="services" onclick="setAdminTab('services')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold">
+          4. 업무 영역 · 지원 대상 편집
+        </button>
+        <button data-tab="files" onclick="setAdminTab('files')" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold">
+          5. 자료실 파일 등록 · 관리
+        </button>
+      </div>
+
+      <!-- 탭: 원격 세션 -->
+      <div id="admin-panel-sessions" class="admin-panel bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+        <h2 class="text-base font-extrabold text-slate-900 mb-1">새 접속 코드 발급</h2>
+        <p class="text-xs text-slate-500 mb-4">코드를 만들어 고객에게 알려주세요. 고객이 홈페이지에서 코드를 입력하고 ID·비밀번호를 보내면 아래 목록에 표시됩니다. 코드는 1시간 동안 유효합니다.</p>
+        <div class="flex flex-col sm:flex-row gap-2 mb-6">
+          <input type="text" id="new-session-memo" maxlength="60" placeholder="메모 (예: 전주하나내과 원무과 프린터)"
+            class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+          <button onclick="createSession()" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold">코드 만들기</button>
+        </div>
+        <div id="new-session-result" class="hidden mb-6 p-5 rounded-2xl bg-brand-50 border border-brand-100 text-center">
+          <p class="text-xs font-semibold text-brand-700">고객에게 알려줄 코드</p>
+          <p id="new-session-code" class="text-4xl font-extrabold tracking-[0.3em] text-brand-900 my-2"></p>
+          <button onclick="copyText(document.getElementById('new-session-code').textContent)" class="px-3 py-1.5 rounded-lg bg-white border border-brand-200 text-xs font-bold text-brand-700">코드 복사</button>
+        </div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-900">세션 목록</h3>
+          <span class="text-[11px] text-slate-400">10초마다 자동 새로고침</span>
+        </div>
+        <div id="admin-sessions-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 탭 1: 브랜드 및 기본 정보 수정 -->
+      <div id="admin-panel-general" class="admin-panel hidden bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+        <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3">브랜드 타이틀 및 상담 상태 설정</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">브랜드명</label>
+            <input type="text" id="edit-brand-name" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">실시간 원격지원 상태 배지</label>
+            <select id="edit-status-mode" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white">
+              <option value="online">🟢 원격지원 즉시 가능 (온라인)</option>
+              <option value="busy">🟡 현장 방문 중 (원격 예약 가능)</option>
+              <option value="offline">⚪ 업무 종료 (긴급 문자/카톡 접수)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">상단 배지 문구</label>
+          <input type="text" id="edit-hero-badge" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">메인 서브 설명 문구</label>
+          <textarea id="edit-hero-subtitle" rows="2" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300"></textarea>
+        </div>
+
+        <h2 class="text-base font-extrabold text-slate-900 border-b border-slate-100 pb-3 pt-2">연락처 및 지원 권역 설정</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">직통 연락처</label>
+            <input type="text" id="edit-phone" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">카카오톡 ID / 채널</label>
+            <input type="text" id="edit-kakao" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">운영 시간 안내</label>
+            <input type="text" id="edit-hours" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">방문 지원 가능 권역 안내 문구</label>
+          <input type="text" id="edit-region" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300" />
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button onclick="saveGeneralSettings()" class="px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm">
+            기본 정보 저장 및 반영
+          </button>
+        </div>
+      </div>
+
+      <!-- 탭 2: 핵심 업무 영역 & 지원 대상 편집 -->
+      <div id="admin-panel-services" class="admin-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-slate-900">4대 핵심 업무 카드 수정</h2>
+            <button onclick="saveServicesSettings()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+              업무 카드 저장
+            </button>
+          </div>
+          <div id="admin-services-editor" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+          <h2 class="text-base font-extrabold text-slate-900 mb-3">지원 가능 진료과목 · 시스템 태그 관리</h2>
+          <div class="flex gap-2 mb-4">
+            <input type="text" id="new-target-tag-input" placeholder="새 태그 입력 (예: 한의원, 피부과, 세무/청구PC)"
+              class="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
+            <button onclick="addTargetTag()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">추가</button>
+          </div>
+          <div id="admin-target-tags-list" class="flex flex-wrap gap-2">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 탭 3: 자료실 파일 등록 및 관리 -->
+      <div id="admin-panel-files" class="admin-panel hidden bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+        <h2 class="text-base font-extrabold text-slate-900 mb-4">새 자료실 파일 등록</h2>
+        <p class="text-xs text-slate-500 mb-3">원격 프로그램(Windows)은 자동으로 자료실 맨 위에 표시되므로 따로 올리지 않아도 됩니다.</p>
+        <form onsubmit="handleAdminAddFile(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 mb-8">
+          <div class="md:col-span-4">
+            <input type="file" id="new-file-input" required
+              class="w-full text-xs file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white" />
+          </div>
+          <div class="md:col-span-2">
+            <select id="new-file-cat" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+              <option value="원격접속">원격접속</option>
+              <option value="EMR/차트보조">EMR/차트보조</option>
+              <option value="프린터/주변기기">프린터/주변기기</option>
+              <option value="보안/매뉴얼">보안/매뉴얼</option>
+            </select>
+          </div>
+          <div class="md:col-span-4">
+            <input type="text" id="new-file-desc" maxlength="200" placeholder="간단한 파일 설명"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <button id="new-file-btn" type="submit" class="w-full h-full py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+              + 업로드
+            </button>
+          </div>
+          <p id="new-file-progress" class="hidden md:col-span-12 text-xs font-semibold text-brand-700"></p>
+        </form>
+
+        <h3 class="text-sm font-extrabold text-slate-900 mb-3">등록된 자료실 파일 목록</h3>
+        <div id="admin-files-table" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 탭 4: 원격 지원 접수 내역 -->
+      <div id="admin-panel-tickets" class="admin-panel hidden bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-extrabold text-slate-900">병의원 원격 · 방문 지원 접수 현황</h2>
+          <span class="text-xs text-slate-500">상태를 클릭하여 진행 현황을 변경할 수 있습니다.</span>
+        </div>
+        <div id="admin-tickets-list" class="space-y-3">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 푸터 -->
+  <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold text-sm">DW</div>
+        <div>
+          <p id="footer-brand-name" class="text-sm font-bold text-white">DW Tech</p>
+          <p class="text-xs text-slate-400">병의원 전산·EMR(의사랑·이지스)·원격 기술지원 전문</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">© 2026 DW Tech. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- 관리자 로그인 모달 -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-slate-900">DW Tech 관리자 인증</h3>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">
+        원격 세션, 접수 내역, 홈페이지 문구, 자료실을 관리합니다.
+      </p>
+      <input type="password" id="admin-password-input" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitAdminLogin()" placeholder="관리자 비밀번호"
+        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 mb-2 focus:outline-none focus:ring-2 focus:ring-brand-600" />
+      <p id="admin-login-error" class="hidden text-xs font-semibold text-rose-600 mb-2"></p>
+      <button onclick="submitAdminLogin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+        로그인
+      </button>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-semibold">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">처리되었습니다.</span>
+    </div>
+  </div>
+
+  <script>
+  {
+    // =========================================================================
+    // DW Tech 홈페이지 - 서버(API) 연동 버전
+    //  · 모든 데이터는 서버 /api 에 저장됩니다 (브라우저 저장 없음)
+    //  · 화면에 넣는 모든 값은 esc() 로 이스케이프합니다
+    // =========================================================================
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const icons = () => { try { window.lucide && window.lucide.createIcons(); } catch (e) {} };
+    const iconName = v => /^[a-z0-9-]{1,40}$/.test(v || '') ? v : 'cpu';
+
+    let site = null;           // 공개 사이트 데이터
+    let admin = null;          // 관리자 데이터 (로그인 시)
+    let currentFileCategory = '전체';
+    let currentAdminTab = 'sessions';
+    let pollTimer = null;
+    let verifiedCode = null;
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({}, opts.headers || {});
+      if (opts.json !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(opts.json);
+      }
+      if (path.startsWith('/admin/') && (opts.method || 'GET') !== 'GET') headers['X-DW-Admin'] = '1';
+      const res = await fetch('/api' + path, { method: opts.method || 'GET', headers, body: opts.body, credentials: 'same-origin' });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        const err = new Error(data.error || '요청을 처리하지 못했습니다.');
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function showToast(msg) {
+      const box = $('toast-box');
+      $('toast-message').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    function showError(id, msg) {
+      const el = $(id);
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    async function copyText(t) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(t);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        showToast('복사했습니다: ' + t);
+      } catch (e) {
+        showToast('복사하지 못했습니다. 직접 선택해 복사해 주세요.');
+      }
+    }
+
+    // =========================================================================
+    // 공개 페이지 렌더링
+    // =========================================================================
+    async function loadSite() {
+      try {
+        site = await api('/site');
+        renderPublic();
+      } catch (e) {
+        showToast('홈페이지 정보를 불러오지 못했습니다. 새로고침해 주세요.');
+      }
+    }
+
+    function renderPublic() {
+      const b = site.brand;
+      $('nav-brand-name').textContent = b.name;
+      $('footer-brand-name').textContent = b.name;
+      $('hero-badge').textContent = b.heroBadge;
+      $('hero-subtitle').textContent = b.heroSubtitle;
+      $('coverage-region-text').textContent = b.region;
+      $('contact-kakao-display').textContent = b.kakao || '-';
+      $('contact-hours-display').textContent = b.hours;
+      const phoneRow = $('contact-phone-row');
+      if (b.phone) {
+        $('contact-phone-display').textContent = b.phone;
+        phoneRow.classList.remove('hidden'); phoneRow.classList.add('flex');
+      } else {
+        phoneRow.classList.add('hidden'); phoneRow.classList.remove('flex');
+      }
+
+      const statusBadge = $('status-badge-nav');
+      const modes = {
+        online: ['bg-emerald-50 text-emerald-700 border-emerald-200', '원격지원 즉시 가능'],
+        busy: ['bg-amber-50 text-amber-700 border-amber-200', '현장 방문 중 (원격 예약)'],
+        offline: ['bg-slate-100 text-slate-600 border-slate-200', '긴급 접수 운영 중'],
+      };
+      const m = modes[b.statusMode] || modes.online;
+      statusBadge.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ' + m[0];
+      $('nav-status-text').textContent = m[1];
+
+      $('services-grid').innerHTML = site.services.map(srv => `
+        <div class="group bg-slate-50/70 hover:bg-white rounded-2xl p-6 border border-slate-200/90 hover:border-brand-200 hover:shadow-md transition-all flex flex-col justify-between">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-brand-600 group-hover:bg-brand-600 group-hover:text-white flex items-center justify-center mb-5 transition-colors">
+              <i data-lucide="${iconName(srv.icon)}" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900 mb-2.5 leading-snug">${esc(srv.title)}</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5">${esc(srv.desc)}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-200/70">
+            ${(srv.tags || []).map(tag => `<span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">${esc(tag)}</span>`).join('')}
+          </div>
+        </div>`).join('');
+
+      $('target-tags-container').innerHTML = site.targets.map(tag => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+          <i data-lucide="check" class="w-3.5 h-3.5 text-medical-600"></i>${esc(tag)}
+        </span>`).join('');
+
+      const dl = $('rstep-2-download');
+      if (site.clientUrl) { dl.href = site.clientUrl; dl.classList.remove('opacity-50', 'pointer-events-none'); }
+      else { dl.removeAttribute('href'); dl.classList.add('opacity-50', 'pointer-events-none'); }
+
+      renderFiles();
+    }
+
+    function setFileCategory(cat) {
+      currentFileCategory = cat;
+      document.querySelectorAll('.file-tab').forEach(btn => {
+        const on = btn.textContent.trim() === cat;
+        btn.className = 'file-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ' +
+          (on ? 'active bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+      });
+      renderFiles();
+    }
+
+    function renderFiles() {
+      if (!site) return;
+      const keyword = ($('file-search-input').value || '').toLowerCase();
+      const filtered = site.files.filter(f =>
+        (currentFileCategory === '전체' || f.category === currentFileCategory) &&
+        ((f.name || '').toLowerCase().includes(keyword) || (f.desc || '').toLowerCase().includes(keyword)));
+      const container = $('files-list-container');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-sm text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">${site.files.length ? '검색 조건에 일치하는 자료가 없습니다.' : '등록된 자료가 아직 없습니다.'}</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(file => `
+        <div class="bg-slate-50/60 hover:bg-white rounded-2xl p-5 border border-slate-200 hover:border-brand-300 transition-all flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-bold">${esc(file.category)}</span>
+              <span class="text-[11px] text-slate-400">${esc([file.size, file.date].filter(Boolean).join(' · '))}</span>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900 truncate">${esc(file.name)}</h4>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-1">${esc(file.desc)}</p>
+          </div>
+          <a href="${esc(file.url)}" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-brand-600 text-slate-700 hover:text-white border border-slate-200 hover:border-brand-600 text-xs font-bold transition-all">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>다운로드
+          </a>
+        </div>`).join('');
+      icons();
+    }
+
+    // =========================================================================
+    // 원격 지원: 코드 확인 → 프로그램 받기 → ID/비밀번호 제출
+    // =========================================================================
+    function showRemoteStep(n) {
+      [1, 2, 3, 4].forEach(i => $('rstep-' + i).classList.toggle('hidden', i !== n));
+      document.querySelectorAll('[data-step-dot]').forEach(d => {
+        d.className = 'h-1.5 w-8 rounded-full ' + (Number(d.dataset.stepDot) <= Math.min(n, 3) ? 'bg-brand-600' : 'bg-slate-200');
+      });
+      if (n === 3) setTimeout(() => $('rd-id-input').focus(), 50);
+    }
+
+    async function handleCodeConnect() {
+      const code = $('remote-code-input').value.replace(/\D/g, '');
+      showError('rstep-1-error', '');
+      if (code.length !== 6) { showError('rstep-1-error', '6자리 숫자 코드를 입력해 주세요.'); return; }
+      const btn = $('rstep-1-btn'); btn.disabled = true;
+      try {
+        const r = await api('/code/verify', { method: 'POST', json: { code } });
+        verifiedCode = code;
+        if (r.clientUrl) $('rstep-2-download').href = r.clientUrl;
+        showRemoteStep(2);
+      } catch (e) {
+        showError('rstep-1-error', e.message);
+      } finally { btn.disabled = false; }
+    }
+
+    async function handleRemoteSubmit() {
+      showError('rstep-3-error', '');
+      const rdId = $('rd-id-input').value.replace(/\s/g, '');
+      const rdPw = $('rd-pw-input').value.trim();
+      if (!/^\d{6,12}$/.test(rdId)) { showError('rstep-3-error', 'ID는 프로그램 화면에 보이는 숫자만 입력해 주세요.'); return; }
+      if (!rdPw) { showError('rstep-3-error', '일회용 비밀번호를 입력해 주세요.'); return; }
+      const btn = $('rstep-3-btn'); btn.disabled = true;
+      try {
+        await api('/code/submit', { method: 'POST', json: { code: verifiedCode, rdId, rdPw, clinic: $('rd-clinic-input').value } });
+        $('rd-pw-input').value = '';
+        showRemoteStep(4);
+      } catch (e) {
+        showError('rstep-3-error', e.message);
+      } finally { btn.disabled = false; }
+    }
+
+    $('remote-code-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleCodeConnect(); });
+
+    async function handleTicketSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+      try {
+        const r = await api('/tickets', { method: 'POST', json: {
+          clinic: $('ticket-clinic').value, dept: $('ticket-dept').value, phone: $('ticket-phone').value,
+          category: $('ticket-category').value, desc: $('ticket-desc').value } });
+        form.reset();
+        showToast(`접수되었습니다 (접수번호 ${r.id}). 확인 후 연락드리겠습니다.`);
+      } catch (err) {
+        showToast(err.message);
+      } finally { btn.disabled = false; }
+    }
+
+    // =========================================================================
+    // 관리자
+    // =========================================================================
+    async function handleAdminButtonClick() {
+      if (!$('admin-view').classList.contains('hidden')) { switchView('public'); return; }
+      try {
+        const me = await api('/admin/me');
+        if (me.admin) { await enterAdmin(); return; }
+      } catch (e) {}
+      showError('admin-login-error', '');
+      $('admin-login-modal').classList.remove('hidden');
+      $('admin-password-input').focus();
+    }
+
+    function closeLoginModal() { $('admin-login-modal').classList.add('hidden'); }
+
+    async function submitAdminLogin() {
+      const pw = $('admin-password-input').value;
+      if (!pw) return;
+      try {
+        await api('/admin/login', { method: 'POST', json: { password: pw } });
+        $('admin-password-input').value = '';
+        closeLoginModal();
+        await enterAdmin();
+        showToast('관리자로 로그인했습니다.');
+      } catch (e) {
+        showError('admin-login-error', e.message);
+      }
+    }
+
+    async function adminLogout() {
+      try { await api('/admin/logout', { method: 'POST' }); } catch (e) {}
+      admin = null;
+      switchView('public');
+      showToast('로그아웃했습니다.');
+    }
+
+    async function enterAdmin() {
+      await loadAdmin();
+      switchView('admin');
+    }
+
+    async function loadAdmin() {
+      try {
+        admin = await api('/admin/data');
+        renderAdminPanels();
+      } catch (e) {
+        if (e.status === 401) { admin = null; switchView('public'); showToast('다시 로그인해 주세요.'); }
+        else showToast(e.message);
+      }
+    }
+
+    function switchView(viewName) {
+      const isAdmin = viewName === 'admin';
+      $('public-view').classList.toggle('hidden', isAdmin);
+      $('public-nav-links').classList.toggle('hidden', isAdmin);
+      $('admin-view').classList.toggle('hidden', !isAdmin);
+      $('admin-btn-label').textContent = isAdmin ? '홈페이지 보기' : '관리자 페이지';
+      clearInterval(pollTimer);
+      if (isAdmin) {
+        setAdminTab(currentAdminTab);
+        pollTimer = setInterval(() => { if (!document.hidden) loadAdmin(); }, 10000);
+      } else {
+        loadSite();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setAdminTab(tabName) {
+      currentAdminTab = tabName;
+      document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+      $('admin-panel-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const on = btn.dataset.tab === tabName;
+        btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ' +
+          (on ? 'active bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50');
+      });
+    }
+
+    function renderAdminPanels() {
+      if (!admin) return;
+      const b = admin.site.brand;
+      // 편집 중인 입력칸은 자동 새로고침으로 덮어쓰지 않음
+      const editing = document.activeElement && $('admin-view').contains(document.activeElement) &&
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+      if (!editing) {
+        $('edit-brand-name').value = b.name;
+        $('edit-status-mode').value = b.statusMode;
+        $('edit-hero-badge').value = b.heroBadge;
+        $('edit-hero-subtitle').value = b.heroSubtitle;
+        $('edit-phone').value = b.phone;
+        $('edit-kakao').value = b.kakao;
+        $('edit-hours').value = b.hours;
+        $('edit-region').value = b.region;
+
+        $('admin-services-editor').innerHTML = admin.site.services.map((srv, idx) => `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <span class="text-[11px] font-bold text-brand-600">업무 카드 #${idx + 1}</span>
+            <input type="text" id="srv-title-${idx}" value="${esc(srv.title)}" maxlength="60" class="w-full px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white" />
+            <textarea id="srv-desc-${idx}" rows="2" maxlength="300" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white">${esc(srv.desc)}</textarea>
+            <input type="text" id="srv-tags-${idx}" value="${esc((srv.tags || []).join(', '))}" placeholder="태그 쉼표 구분" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+          </div>`).join('');
+      }
+
+      $('admin-target-tags-list').innerHTML = admin.site.targets.map((tag, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+          ${esc(tag)}
+          <button onclick="removeTargetTag(${idx})" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="태그 삭제">×</button>
+        </span>`).join('');
+
+      const clientRow = admin.clientUrl ? `
+        <div class="p-4 bg-brand-50/50 flex items-center justify-between gap-3">
+          <div><span class="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-[11px] font-bold">원격접속</span>
+          <span class="text-xs font-bold text-slate-900 ml-1">DW Tech 원격지원 프로그램 (Windows)</span>
+          <p class="text-xs text-slate-500 mt-1">서버에서 자동 제공 (삭제 불가)</p></div>
+        </div>` : '';
+      $('admin-files-table').innerHTML = clientRow + (admin.files.map(file => `
+        <div class="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">${esc(file.category)}</span>
+              <span class="text-xs font-bold text-slate-900">${esc(file.name)}</span>
+              <span class="text-[11px] text-slate-400">(${esc(file.size)} · ${esc(file.date)})</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">${esc(file.desc)}</p>
+          </div>
+          <button onclick="deleteAdminFile('${esc(file.id)}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">삭제</button>
+        </div>`).join('') || (clientRow ? '' : '<p class="p-4 text-xs text-slate-400">등록된 파일이 없습니다.</p>'));
+
+      const pendingTickets = admin.tickets.filter(t => t.status !== '완료').length;
+      $('admin-ticket-count').textContent = pendingTickets;
+      $('admin-tickets-list').innerHTML = admin.tickets.length ? admin.tickets.map(t => {
+        const badge = t.status === '완료' ? 'bg-emerald-100 text-emerald-700' : t.status === '진행중' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-brand-700">${esc(t.id)}</span>
+                <span class="text-sm font-extrabold text-slate-900">${esc(t.clinic)}</span>
+                <span class="text-xs text-slate-500">(${esc(t.dept)} · ${esc(t.phone)})</span>
+                <span class="text-[11px] text-slate-400">${esc(t.createdAt)}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-700">[${esc(t.category)}]</p>
+              <p class="text-xs text-slate-600 whitespace-pre-line break-words">${esc(t.desc)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="cycleTicketStatus('${esc(t.id)}','${esc(t.status)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold ${badge}">상태: ${esc(t.status)} (변경)</button>
+              <button onclick="deleteTicket('${esc(t.id)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-500 hover:text-rose-600">삭제</button>
+            </div>
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-400 py-6 text-center">접수된 지원 내역이 없습니다.</p>';
+
+      renderSessions();
+      icons();
+    }
+
+    function renderSessions() {
+      const waiting = admin.sessions.filter(s => s.status === '접수됨').length;
+      const cnt = $('admin-session-count');
+      cnt.textContent = waiting; cnt.classList.toggle('hidden', !waiting);
+      document.title = (waiting ? `(${waiting}) 연결 대기 - ` : '') + 'DW Tech | 병의원 전산·원격지원 및 IT 인프라 통합 포털';
+
+      const colors = { '대기': 'bg-slate-100 text-slate-600', '접수됨': 'bg-rose-100 text-rose-700', '완료': 'bg-emerald-100 text-emerald-700', '만료': 'bg-slate-100 text-slate-400' };
+      const label = { '대기': '고객 입력 대기', '접수됨': '연결 대기', '완료': '완료', '만료': '만료' };
+      $('admin-sessions-list').innerHTML = admin.sessions.length ? admin.sessions.map(s => {
+        const ready = s.status === '접수됨';
+        const mins = Math.ceil(s.expiresIn / 60);
+        const rd = ready ? `
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <div><p class="text-[11px] text-slate-400">ID</p><p class="text-lg font-extrabold tracking-wider">${esc(s.rdId)}</p></div>
+              <button onclick="copyText('${esc(s.rdId)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">복사</button>
+            </div>
+            <div class="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
+              <div><p class="text-[11px] text-slate-400">일회용 비밀번호</p><p class="text-lg font-extrabold tracking-wider">${esc(s.rdPw)}</p></div>
+              <button onclick="copyText('${esc(s.rdPw)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">복사</button>
+            </div>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <a href="rustdesk://connection/new/${encodeURIComponent(s.rdId)}?password=${encodeURIComponent(s.rdPw)}" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">RustDesk로 바로 연결</a>
+            <button onclick="finishSession('${esc(s.code)}')" class="px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">완료 처리</button>
+          </div>` : '';
+        return `
+          <div class="p-4 rounded-xl border ${ready ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/70'}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-lg font-extrabold tracking-[0.2em] text-slate-900">${esc(s.code)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${colors[s.status] || ''}">${esc(label[s.status] || s.status)}</span>
+                <span class="text-xs text-slate-600">${esc(s.clinic || s.memo)}</span>
+                <span class="text-[11px] text-slate-400">${esc(s.createdAt)} 발급${s.submittedAt ? ' · ' + esc(s.submittedAt) + ' 접수' : ''}${(s.status === '대기' || ready) ? ' · ' + mins + '분 남음' : ''}</span>
+              </div>
+              <button onclick="deleteSession('${esc(s.code)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-500 hover:text-rose-600">삭제</button>
+            </div>
+            ${s.memo && s.clinic ? `<p class="text-[11px] text-slate-400 mt-1">메모: ${esc(s.memo)}</p>` : ''}
+            ${rd}
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-400 py-6 text-center">발급한 코드가 없습니다.</p>';
+    }
+
+    async function adminAction(fn, okMsg) {
+      try { await fn(); if (okMsg) showToast(okMsg); }
+      catch (e) { showToast(e.message); if (e.status === 401) { admin = null; switchView('public'); return; } }
+      await loadAdmin();
+    }
+
+    async function createSession() {
+      try {
+        const r = await api('/admin/sessions', { method: 'POST', json: { memo: $('new-session-memo').value } });
+        $('new-session-memo').value = '';
+        $('new-session-code').textContent = r.code;
+        $('new-session-result').classList.remove('hidden');
+        await loadAdmin();
+      } catch (e) { showToast(e.message); }
+    }
+
+    const finishSession = code => adminAction(() => api('/admin/sessions/' + code, { method: 'PATCH', json: { status: '완료' } }), '완료 처리했습니다.');
+    const deleteSession = code => { if (confirm(`코드 ${code} 를 삭제할까요?`)) adminAction(() => api('/admin/sessions/' + code, { method: 'DELETE' }), '삭제했습니다.'); };
+
+    function currentSitePayload() {
+      return JSON.parse(JSON.stringify(admin.site));
+    }
+
+    function saveGeneralSettings() {
+      const s = currentSitePayload();
+      Object.assign(s.brand, {
+        name: $('edit-brand-name').value, statusMode: $('edit-status-mode').value,
+        heroBadge: $('edit-hero-badge').value, heroSubtitle: $('edit-hero-subtitle').value,
+        phone: $('edit-phone').value, kakao: $('edit-kakao').value,
+        hours: $('edit-hours').value, region: $('edit-region').value });
+      adminAction(() => api('/admin/site', { method: 'PUT', json: s }), '기본 정보를 저장했습니다.');
+    }
+
+    function saveServicesSettings() {
+      const s = currentSitePayload();
+      s.services = s.services.map((srv, idx) => ({ ...srv,
+        title: $('srv-title-' + idx).value, desc: $('srv-desc-' + idx).value,
+        tags: $('srv-tags-' + idx).value.split(',').map(t => t.trim()).filter(Boolean) }));
+      adminAction(() => api('/admin/site', { method: 'PUT', json: s }), '업무 카드를 저장했습니다.');
+    }
+
+    function addTargetTag() {
+      const val = $('new-target-tag-input').value.trim();
+      if (!val) return;
+      const s = currentSitePayload(); s.targets.push(val);
+      $('new-target-tag-input').value = '';
+      adminAction(() => api('/admin/site', { method: 'PUT', json: s }), '태그를 추가했습니다.');
+    }
+
+    function removeTargetTag(idx) {
+      const s = currentSitePayload(); s.targets.splice(idx, 1);
+      adminAction(() => api('/admin/site', { method: 'PUT', json: s }));
+    }
+
+    function handleAdminAddFile(e) {
+      e.preventDefault();
+      const file = $('new-file-input').files[0];
+      if (!file) return;
+      const q = new URLSearchParams({ name: file.name, category: $('new-file-cat').value, desc: $('new-file-desc').value });
+      const prog = $('new-file-progress'); const btn = $('new-file-btn');
+      btn.disabled = true; prog.classList.remove('hidden'); prog.textContent = '업로드 준비 중...';
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/files?' + q.toString());
+      xhr.setRequestHeader('X-DW-Admin', '1');
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = ev => { if (ev.lengthComputable) prog.textContent = `업로드 중... ${Math.round(ev.loaded / ev.total * 100)}%`; };
+      xhr.onload = () => {
+        btn.disabled = false; prog.classList.add('hidden');
+        let msg = '업로드하지 못했습니다.';
+        try { msg = JSON.parse(xhr.responseText).error || msg; } catch (err) {}
+        if (xhr.status === 201) { e.target.reset(); showToast('자료실에 등록했습니다.'); loadAdmin(); }
+        else showToast(xhr.status === 413 ? '파일이 너무 큽니다 (최대 300MB).' : msg);
+      };
+      xhr.onerror = () => { btn.disabled = false; prog.classList.add('hidden'); showToast('업로드 중 연결이 끊겼습니다.'); };
+      xhr.send(file);
+    }
+
+    const deleteAdminFile = id => { if (confirm('이 파일을 자료실에서 삭제할까요?')) adminAction(() => api('/admin/files/' + id, { method: 'DELETE' }), '삭제했습니다.'); };
+
+    function cycleTicketStatus(id, cur) {
+      const order = ['대기중', '진행중', '완료'];
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      adminAction(() => api('/admin/tickets/' + encodeURIComponent(id), { method: 'PATCH', json: { status: next } }));
+    }
+
+    const deleteTicket = id => { if (confirm('이 접수 내역을 삭제할까요?')) adminAction(() => api('/admin/tickets/' + encodeURIComponent(id), { method: 'DELETE' }), '삭제했습니다.'); };
+
+    // HTML 의 onclick 에서 쓰는 함수들을 공개
+    Object.assign(window, {
+      switchView, handleAdminButtonClick, closeLoginModal, submitAdminLogin, adminLogout, setAdminTab,
+      setFileCategory, renderFiles, handleCodeConnect, handleRemoteSubmit, showRemoteStep, handleTicketSubmit,
+      createSession, finishSession, deleteSession, saveGeneralSettings, saveServicesSettings, addTargetTag,
+      removeTargetTag, handleAdminAddFile, deleteAdminFile, cycleTicketStatus, deleteTicket, copyText,
+    });
+
+    icons();
+    loadSite();
+  }
+  </script>
+</body>
+</html>
