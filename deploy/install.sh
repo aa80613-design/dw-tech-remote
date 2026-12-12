@@ -43,6 +43,10 @@ fi
 chmod 644 "$DL_DIR/$EXE_NAME"
 CLIENT_URL="/dl/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1], safe="=,+"))' "$EXE_NAME")"
 echo "   제공 파일: $CLIENT_URL"
+if [ -f "$APP_DIR/launcher/dist/DWTech-Remote.exe" ]; then
+  install -m 644 "$APP_DIR/launcher/dist/DWTech-Remote.exe" "$DL_DIR/DWTech-Remote.exe"
+  echo "   전용 실행 프로그램 준비 완료"
+fi
 
 echo "== 백엔드 서비스"
 cat > /etc/systemd/system/dwtech.service <<EOF
@@ -55,6 +59,9 @@ User=dwtech
 Group=dwtech
 Environment=DWTECH_DATA=$DATA_DIR
 Environment=DWTECH_CLIENT_URL=$CLIENT_URL
+Environment=DWTECH_DL=$DL_DIR
+Environment=DWTECH_RD_HOST=$HOST_ADDR
+Environment=DWTECH_RD_KEY=$KEY
 ExecStart=/usr/bin/python3 $APP_DIR/server/app.py serve
 Restart=always
 RestartSec=3

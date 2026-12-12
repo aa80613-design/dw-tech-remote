@@ -30,6 +30,10 @@ HOST = os.environ.get("DWTECH_HOST", "127.0.0.1")
 PORT = int(os.environ.get("DWTECH_PORT", "8080"))
 # 서버 정보가 들어간 고객용 RustDesk 파일 경로 (install.sh 가 채움)
 CLIENT_URL = os.environ.get("DWTECH_CLIENT_URL", "")
+DL_DIR = os.environ.get("DWTECH_DL", os.path.join(DATA_DIR, "dl"))
+RD_HOST = os.environ.get("DWTECH_RD_HOST", "")
+RD_KEY = os.environ.get("DWTECH_RD_KEY", "")
+LAUNCHER_FILE = os.path.join(DL_DIR, "DWTech-Remote.exe")
 
 KST = timezone(timedelta(hours=9))
 SESSION_TTL = 12 * 3600          # 관리자 로그인 유지 시간
@@ -398,10 +402,69 @@ def _load_code(h, code):
     return row
 
 
+def launcher_available():
+    return os.path.isfile(LAUNCHER_FILE) and bool(RD_HOST and RD_KEY and CLIENT_URL)
+
+
 def api_code_verify(h):
     d = h.read_json()
     row = _load_code(h, d.get("code"))
-    h.send_json(200, {"ok": True, "clientUrl": CLIENT_URL})
+    h.send_json(200, {"ok": True, "clientUrl": CLIENT_URL,
+                      "launcherUrl": f"/api/code/{row['code']}/download" if launcher_available() else ""})
+
+
+def api_code_status(h):
+    """고객 화면이 3초마다 확인: 런처가 연결 준비를 마쳤는지."""
+    if rate_limited("status", h.client_ip(), 1500, 3600):
+        raise ApiError(429, "잠시 후 다시 시도해 주세요.")
+    code = h.read_json().get("code")
+    if not isinstance(code, str) or not CODE_RE.match(code):
+        raise ApiError(400, "잘못된 코드입니다.")
+    expire_sessions()
+    with db() as c:
+        row = c.execute("SELECT status FROM rsessions WHERE code=?", (code,)).fetchone()
+    h.send_json(200, {"status": row["status"] if row else "없음"})
+
+
+def api_code_download(h, code):
+    """코드가 파일 이름에 들어간 전용 실행 프로그램을 내려준다."""
+    row = _load_code(h, code)
+    if not launcher_available():
+        raise ApiError(404, "전용 프로그램이 준비되지 않았습니다. 직접 입력 방식을 이용해 주세요.")
+    size = os.path.getsize(LAUNCHER_FILE)
+    ascii_name = f"DWTech_Remote_{row['code']}.exe"
+    kor_name = urllib.parse.quote(f"DWTech_원격지원_{row['code']}.exe")
+    h.send_response(200)
+    h.send_header("Content-Type", "application/octet-stream")
+    h.send_header("Content-Length", str(size))
+    h.send_header("Content-Disposition", f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{kor_name}")
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.end_headers()
+    with open(LAUNCHER_FILE, "rb") as f:
+        while chunk := f.read(1024 * 256):
+            h.wfile.write(chunk)
+
+
+def api_launcher_config(h):
+    if not launcher_available():
+        raise ApiError(503, "서버 설정이 아직 준비되지 않았습니다.")
+    client_path = os.path.join(DL_DIR, urllib.parse.unquote(CLIENT_URL.rsplit("/", 1)[-1]))
+    size = os.path.getsize(client_path) if os.path.isfile(client_path) else 0
+    h.send_json(200, {"host": RD_HOST, "key": RD_KEY, "clientUrl": CLIENT_URL, "clientSize": size})
+
+
+def api_code_launcher(h):
+    """전용 프로그램이 고객 PC의 RustDesk ID 를 보고한다 (비밀번호 없음, 고객이 수락 클릭)."""
+    d = h.read_json()
+    row = _load_code(h, d.get("code"))
+    rd_id = re.sub(r"\s+", "", text(d.get("rdId"), 30, True))
+    if not RD_ID_RE.match(rd_id):
+        raise ApiError(400, "잘못된 ID 입니다.")
+    with _db_lock, db() as c:
+        c.execute("UPDATE rsessions SET status='접수됨', rd_id=?, rd_pw=NULL, submitted_at=? WHERE code=?",
+                  (rd_id, time.time(), row["code"]))
+    h.send_json(200, {"ok": True})
 
 
 RD_ID_RE = re.compile(r"^\d{6,12}$")
@@ -586,6 +649,9 @@ ROUTES = {
     ("POST", "/tickets"): api_ticket_create,
     ("POST", "/code/verify"): api_code_verify,
     ("POST", "/code/submit"): api_code_submit,
+    ("POST", "/code/status"): api_code_status,
+    ("POST", "/code/launcher"): api_code_launcher,
+    ("GET", "/launcher/config"): api_launcher_config,
     ("POST", "/admin/login"): api_login,
     ("POST", "/admin/logout"): api_logout,
     ("GET", "/admin/me"): api_me,
@@ -596,6 +662,7 @@ ROUTES = {
 }
 ROUTE_PATTERNS = [
     (("GET", re.compile(r"^/files/(f[0-9a-f]{12})$")), api_file_download),
+    (("GET", re.compile(r"^/code/(\d{6})/download$")), api_code_download),
     (("PATCH", re.compile(r"^/admin/tickets/([A-Za-z0-9-]{1,30})$")), api_ticket_update),
     (("DELETE", re.compile(r"^/admin/tickets/([A-Za-z0-9-]{1,30})$")), api_ticket_delete),
     (("PATCH", re.compile(r"^/admin/sessions/(\d{6})$")), api_session_update),

@@ -10,12 +10,21 @@
 | `server/app.py` | 백엔드 API (Python 표준 라이브러리만 사용, SQLite 저장) |
 | `deploy/install.sh` | 서버 설치·업데이트 스크립트 |
 | `deploy/nginx.conf` | 웹서버 설정 |
+| `launcher/` | 고객용 전용 실행 프로그램 (Go, Windows) · `dist/DWTech-Remote.exe` 가 배포본 |
+
+전용 프로그램 다시 빌드 (서버 주소가 바뀌면 필요):
+
+```bash
+cd launcher
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.serverBase=http://서버주소" -o dist/DWTech-Remote.exe .
+```
 
 ## 원격 연결 흐름
 
 1. 관리자 화면 **원격 세션** 탭에서 6자리 코드 발급 → 고객에게 전달 (1시간 유효)
-2. 고객이 홈페이지에 코드 입력 → 원격 프로그램 받기 (서버 주소·키가 파일 이름에 들어 있어 설정 불필요)
-3. 고객이 프로그램 화면의 ID·일회용 비밀번호를 홈페이지에 입력
+2. 고객이 홈페이지에 코드 입력 → **전용 실행 프로그램**(`DWTech_원격지원_코드.exe`) 받아 실행
+3. 프로그램이 RustDesk를 DW Tech 서버·수락 클릭 방식으로 켜고 ID를 서버로 자동 전송 (고객은 접속 시 **수락**만 클릭)
+   - 자동 연결이 안 되면 예비 방법: 고객이 RustDesk 화면의 ID·일회용 비밀번호를 홈페이지에 직접 입력
 4. 관리자 화면에 "연결 대기"로 표시 → **RustDesk 앱 열기** 버튼 또는 복사 후 연결
 5. 끝나면 **완료 처리** (저장된 원격 비밀번호 삭제)
 

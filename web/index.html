@@ -309,7 +309,28 @@
               </button>
             </div>
 
-            <!-- 2단계: 프로그램 받기 -->
+            <!-- 2단계 (자동): 전용 프로그램 받아 실행 -->
+            <div id="rstep-auto" class="hidden space-y-4">
+              <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <strong>2단계.</strong> 원격지원 프로그램을 받아 <strong>실행</strong>만 하세요. 나머지는 자동으로 준비됩니다.
+              </p>
+              <a id="rstep-auto-download" href="#" class="w-full py-3.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                원격지원 프로그램 받기 (Windows)
+              </a>
+              <ol class="text-xs text-slate-600 leading-relaxed space-y-1.5 list-decimal pl-4">
+                <li>받은 파일(<strong>DWTech_원격지원_코드번호.exe</strong>)을 실행하세요.</li>
+                <li>파란색 "Windows의 PC 보호" 창이 뜨면 <strong>추가 정보 → 실행</strong>을 누르세요.</li>
+                <li>검은 안내 창과 원격 프로그램 창이 열리면 준비 끝. <strong>두 창 모두 닫지 마세요.</strong></li>
+              </ol>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-600 animate-pulse shrink-0"></span>
+                <span id="rstep-auto-status">프로그램 실행을 기다리는 중입니다. 실행되면 이 화면이 자동으로 바뀝니다.</span>
+              </div>
+              <button onclick="useManualEntry()" class="w-full text-xs text-slate-500 hover:text-slate-700 py-1 underline underline-offset-2">자동 연결이 안 되나요? ID·비밀번호 직접 입력하기</button>
+            </div>
+
+            <!-- 2단계 (직접 입력용): 프로그램 받기 -->
             <div id="rstep-2" class="hidden space-y-4">
               <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
                 <strong>2단계.</strong> 원격 프로그램을 받아 실행하세요. 설치하지 않아도 됩니다.
@@ -360,10 +381,10 @@
               <div class="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <i data-lucide="check" class="w-7 h-7"></i>
               </div>
-              <h4 class="text-base font-extrabold text-slate-900">연결 요청이 전달되었습니다</h4>
+              <h4 class="text-base font-extrabold text-slate-900">연결 준비가 끝났습니다</h4>
               <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                곧 엔지니어가 접속합니다. 프로그램 창은 <strong>닫지 말고</strong> 그대로 두세요.<br/>
-                원격 중에도 언제든 창을 닫으면 즉시 종료됩니다.
+                곧 엔지니어가 접속합니다. 원격 프로그램 창에 연결 요청이 뜨면 <strong>수락</strong>을 눌러 주세요.<br/>
+                프로그램 창은 <strong>닫지 말고</strong> 그대로 두세요. 원격 중에도 창을 닫으면 즉시 종료됩니다.
               </p>
             </div>
           </div>
@@ -845,13 +866,40 @@
     // =========================================================================
     // 원격 지원: 코드 확인 → 프로그램 받기 → ID/비밀번호 제출
     // =========================================================================
+    let statusTimer = null;
+
+    // n: 1(코드) / 'auto'(전용 프로그램) / 2(직접: 프로그램 받기) / 3(직접: ID 입력) / 4(완료)
     function showRemoteStep(n) {
-      [1, 2, 3, 4].forEach(i => $('rstep-' + i).classList.toggle('hidden', i !== n));
+      ['1', 'auto', '2', '3', '4'].forEach(k => $('rstep-' + k).classList.toggle('hidden', k !== String(n)));
+      const dots = n === 'auto' ? 2 : Math.min(Number(n), 3);
       document.querySelectorAll('[data-step-dot]').forEach(d => {
-        d.className = 'h-1.5 w-8 rounded-full ' + (Number(d.dataset.stepDot) <= Math.min(n, 3) ? 'bg-brand-600' : 'bg-slate-200');
+        d.className = 'h-1.5 w-8 rounded-full ' + (Number(d.dataset.stepDot) <= dots ? 'bg-brand-600' : 'bg-slate-200');
       });
+      if (n !== 'auto') stopStatusPolling();
       if (n === 3) setTimeout(() => $('rd-id-input').focus(), 50);
     }
+
+    function stopStatusPolling() { clearInterval(statusTimer); statusTimer = null; }
+
+    function startStatusPolling() {
+      stopStatusPolling();
+      statusTimer = setInterval(async () => {
+        if (!verifiedCode || document.hidden) return;
+        try {
+          const r = await api('/code/status', { method: 'POST', json: { code: verifiedCode } });
+          if (r.status === '접수됨') showRemoteStep(4);
+          else if (r.status === '만료' || r.status === '없음') {
+            stopStatusPolling();
+            verifiedCode = null;
+            $('remote-code-input').value = '';
+            showRemoteStep(1);
+            showError('rstep-1-error', '코드가 만료되었거나 바뀌었습니다. 담당자에게 받은 새 코드를 입력해 주세요.');
+          }
+        } catch (e) {}
+      }, 3000);
+    }
+
+    function useManualEntry() { showRemoteStep(2); }
 
     async function handleCodeConnect() {
       const code = $('remote-code-input').value.replace(/\D/g, '');
@@ -862,8 +910,16 @@
         const r = await api('/code/verify', { method: 'POST', json: { code } });
         verifiedCode = code;
         if (r.clientUrl) $('rstep-2-download').href = r.clientUrl;
-        // 이전 코드로 ID·비밀번호까지 입력해 둔 경우 바로 3단계로 이어서 진행
-        showRemoteStep($('rd-id-input').value.trim() && $('rd-pw-input').value.trim() ? 3 : 2);
+        if ($('rd-id-input').value.trim() && $('rd-pw-input').value.trim()) {
+          // 이전 코드로 ID·비밀번호까지 입력해 둔 경우 바로 이어서 진행
+          showRemoteStep(3);
+        } else if (r.launcherUrl) {
+          $('rstep-auto-download').href = r.launcherUrl;
+          showRemoteStep('auto');
+          startStatusPolling();
+        } else {
+          showRemoteStep(2);
+        }
       } catch (e) {
         showError('rstep-1-error', e.message);
       } finally { btn.disabled = false; }
@@ -1084,16 +1140,22 @@
               <div><p class="text-[11px] text-slate-400">ID</p><p class="text-lg font-extrabold tracking-wider">${esc(s.rdId)}</p></div>
               <button onclick="copyText('${esc(s.rdId)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">복사</button>
             </div>
+            ${s.rdPw ? `
             <div class="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2">
               <div><p class="text-[11px] text-slate-400">일회용 비밀번호</p><p class="text-lg font-extrabold tracking-wider">${esc(s.rdPw)}</p></div>
               <button onclick="copyText('${esc(s.rdPw)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">복사</button>
-            </div>
+            </div>` : `
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+              <p class="text-[11px] text-emerald-700 font-bold">전용 프로그램으로 연결 준비됨</p>
+              <p class="text-xs text-emerald-800 mt-0.5">비밀번호 없음 · 접속하면 고객이 <strong>수락</strong>을 누릅니다</p>
+            </div>`}
           </div>
           <p class="mt-2 text-[11px] text-slate-500 leading-relaxed">
-            연결 방법: <strong>ID 복사</strong> → RustDesk 오른쪽 "원격 ID" 칸에 붙여넣고 <strong>연결</strong> → 비밀번호 창이 뜨면 <strong>비밀번호 복사</strong> 후 붙여넣기
+            연결 방법: <strong>ID 복사</strong> → RustDesk 오른쪽 "원격 ID" 칸에 붙여넣고 <strong>연결</strong>
+            ${s.rdPw ? '→ 비밀번호 창이 뜨면 <strong>비밀번호 복사</strong> 후 붙여넣기' : '→ 고객이 수락하면 바로 연결됩니다 (비밀번호 창이 뜨면 고객에게 화면의 비밀번호를 물어보세요)'}
           </p>
           <div class="mt-2 flex flex-wrap gap-2">
-            <a href="rustdesk://connection/new/${encodeURIComponent(s.rdId)}?password=${encodeURIComponent(s.rdPw)}" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold">RustDesk 앱 열기 (설치형만)</a>
+            <a href="rustdesk://connection/new/${encodeURIComponent(s.rdId)}${s.rdPw ? '?password=' + encodeURIComponent(s.rdPw) : ''}" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold">RustDesk 앱 열기 (설치형만)</a>
             <button onclick="finishSession('${esc(s.code)}')" class="px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">완료 처리</button>
           </div>` : '';
         return `
@@ -1203,7 +1265,7 @@
     // HTML 의 onclick 에서 쓰는 함수들을 공개
     Object.assign(window, {
       switchView, handleAdminButtonClick, closeLoginModal, submitAdminLogin, adminLogout, setAdminTab,
-      setFileCategory, renderFiles, handleCodeConnect, handleRemoteSubmit, showRemoteStep, handleTicketSubmit,
+      setFileCategory, renderFiles, handleCodeConnect, handleRemoteSubmit, showRemoteStep, useManualEntry, handleTicketSubmit,
       createSession, finishSession, deleteSession, saveGeneralSettings, saveServicesSettings, addTargetTag,
       removeTargetTag, handleAdminAddFile, deleteAdminFile, cycleTicketStatus, deleteTicket, copyText,
     });
