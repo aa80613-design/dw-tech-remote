@@ -14,6 +14,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
 )
@@ -230,6 +231,16 @@ func taskkill(args ...string) {
 
 // killTree 는 프로세스와 그 자식 프로세스를 모두 끈다.
 func killTree(pid int) { taskkill("/PID", fmt.Sprint(pid)) }
+
+// killElevated 는 관리자 권한으로 실행된 RustDesk(수락 및 권한 상승)까지 끄기 위해
+// Windows 에 권한을 요청해 taskkill 을 실행한다. (일반 종료가 실패했을 때만 사용)
+func killElevated() {
+	verb, _ := syscall.UTF16PtrFromString("runas")
+	file, _ := syscall.UTF16PtrFromString("taskkill.exe")
+	params, _ := syscall.UTF16PtrFromString(`/F /T /FI "IMAGENAME eq rustdesk*"`)
+	shell := syscall.NewLazyDLL("shell32.dll").NewProc("ShellExecuteW")
+	shell.Call(0, uintptr(unsafe.Pointer(verb)), uintptr(unsafe.Pointer(file)), uintptr(unsafe.Pointer(params)), 0, 0)
+}
 
 // killAllRustdesk 는 RustDesk 관련 프로세스를 모두 끈다.
 // 시작할 때 RustDesk 가 하나도 없음을 확인했으므로, 이때 남은 것은 모두 이 프로그램이 띄운 것이다.

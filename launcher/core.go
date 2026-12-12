@@ -19,7 +19,7 @@ import (
 // 서버 주소는 빌드할 때 -ldflags "-X main.serverBase=..." 로 넣는다.
 var serverBase = "http://127.0.0.1"
 
-const version = "1.1.2"
+const version = "1.1.3"
 
 // 화면(GUI 또는 콘솔)이 구현하는 인터페이스
 type ui interface {
@@ -53,6 +53,7 @@ type session struct {
 	code    string
 	mu      sync.Mutex
 	cmd     *exec.Cmd
+	started bool // 이 프로그램이 RustDesk 를 띄웠는지
 	restore func()
 	readyOK bool
 	stopped bool
@@ -159,17 +160,17 @@ func (s *session) prepare() error {
 	}
 	s.mu.Lock()
 	s.cmd = cmd
+	s.started = true
 	s.mu.Unlock()
+	// 휴대용 RustDesk 는 실제 프로그램을 따로 띄우고 처음 프로세스는 바로 끝날 수 있다.
+	// 그래서 종료 여부는 이 프로세스가 아니라 RustDesk 프로세스 목록으로 판단한다 (watch).
 	go func() {
 		cmd.Wait()
 		s.mu.Lock()
-		wasReady, stopped := s.readyOK, s.stopped
-		s.cmd = nil
-		s.mu.Unlock()
-		if wasReady && !stopped {
-			s.cleanup()
-			s.ui.ended()
+		if s.cmd == cmd {
+			s.cmd = nil
 		}
+		s.mu.Unlock()
 	}()
 
 	s.ui.progress(4, 80, "진행 중")
@@ -190,7 +191,35 @@ func (s *session) prepare() error {
 	s.mu.Unlock()
 	s.ui.progress(5, 100, "완료")
 	s.ui.ready(s.code)
+	go s.watch()
 	return nil
+}
+
+// watch 는 준비가 끝난 뒤 RustDesk 가 모두 닫혔는지 지켜본다.
+// 고객이 RustDesk 창을 직접 닫으면 원격이 끝난 것으로 보고 정리한다.
+func (s *session) watch() {
+	gone := 0
+	for {
+		time.Sleep(2 * time.Second)
+		s.mu.Lock()
+		stopped := s.stopped
+		s.mu.Unlock()
+		if stopped {
+			return
+		}
+		if running() {
+			gone = 0
+			continue
+		}
+		if gone++; gone >= 2 { // 두 번 연속 없으면 종료로 본다
+			s.mu.Lock()
+			s.stopped = true
+			s.mu.Unlock()
+			s.cleanup()
+			s.ui.ended()
+			return
+		}
+	}
 }
 
 // stop 은 원격 프로그램을 끄고 설정을 되돌린다 (연결 끊기 / 창 닫기).
@@ -203,17 +232,24 @@ func (s *session) stop() {
 
 func (s *session) cleanup() {
 	s.mu.Lock()
-	cmd, restore := s.cmd, s.restore
-	s.cmd, s.restore = nil, nil
+	cmd, restore, started := s.cmd, s.restore, s.started
+	s.cmd, s.restore, s.started = nil, nil, false
 	s.mu.Unlock()
 	if cmd != nil && cmd.Process != nil {
-		// RustDesk 는 화면 공유·연결 관리용 자식 프로세스를 따로 띄우므로
-		// 처음 실행한 프로세스만 끄면 원격이 계속된다. 관련 프로세스를 모두 끈다.
 		killTree(cmd.Process.Pid)
 		cmd.Process.Kill()
-		killAllRustdesk()
-		time.Sleep(700 * time.Millisecond)
-		killAllRustdesk() // 종료 중에 새로 뜬 프로세스까지 한 번 더
+	}
+	if started {
+		// 처음 프로세스가 이미 끝났어도 RustDesk 가 띄운 프로세스(화면 공유·연결 관리)가
+		// 남아 원격이 계속되므로, RustDesk 관련 프로세스를 모두 끈다.
+		// (시작할 때 다른 RustDesk 가 없음을 확인했으므로 모두 이 프로그램이 띄운 것)
+		for i := 0; i < 5 && running(); i++ {
+			killAllRustdesk()
+			time.Sleep(400 * time.Millisecond)
+		}
+		if running() {
+			killElevated() // 관리자 권한으로 실행된 RustDesk 가 남은 경우
+		}
 	}
 	if restore != nil {
 		restore()
