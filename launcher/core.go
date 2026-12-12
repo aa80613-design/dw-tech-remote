@@ -19,7 +19,7 @@ import (
 // 서버 주소는 빌드할 때 -ldflags "-X main.serverBase=..." 로 넣는다.
 var serverBase = "http://127.0.0.1"
 
-const version = "1.1.3"
+const version = "1.1.4"
 
 // 화면(GUI 또는 콘솔)이 구현하는 인터페이스
 type ui interface {

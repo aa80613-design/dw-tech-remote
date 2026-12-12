@@ -105,6 +105,7 @@ func runGUI() bool {
 			Width:  540,
 			Height: 470,
 			Center: true,
+			IconId: 32512, // 실행 파일에 넣은 아이콘 (rsrc_windows_amd64.syso)
 		},
 	})
 	if w == nil {
@@ -112,6 +113,7 @@ func runGUI() bool {
 	}
 	defer w.Destroy()
 	w.SetSize(540, 470, webview2.HintFixed)
+	setWindowIcon(uintptr(w.Window()))
 
 	g := &guiUI{w: w, codeCh: make(chan string, 1), idCh: make(chan string, 1), closed: make(chan struct{})}
 	s := &session{ui: g}
@@ -231,6 +233,41 @@ func taskkill(args ...string) {
 
 // killTree 는 프로세스와 그 자식 프로세스를 모두 끈다.
 func killTree(pid int) { taskkill("/PID", fmt.Sprint(pid)) }
+
+// setWindowIcon 은 제목 표시줄(작은 아이콘)과 작업 표시줄(큰 아이콘)에 앱 아이콘을 넣는다.
+func setWindowIcon(hwnd uintptr) {
+	if hwnd == 0 {
+		return
+	}
+	user32 := syscall.NewLazyDLL("user32.dll")
+	kernel32 := syscall.NewLazyDLL("kernel32.dll")
+	loadImage := user32.NewProc("LoadImageW")
+	sendMessage := user32.NewProc("SendMessageW")
+	getMetrics := user32.NewProc("GetSystemMetrics")
+	hinst, _, _ := kernel32.NewProc("GetModuleHandleW").Call(0)
+	const (
+		imageIcon   = 1
+		lrShared    = 0x8000
+		wmSetIcon   = 0x0080
+		iconSmall   = 0
+		iconBig     = 1
+		smCxSmIcon  = 49
+		smCySmIcon  = 50
+		smCxIcon    = 11
+		smCyIcon    = 12
+		iconGroupID = 32512
+	)
+	sx, _, _ := getMetrics.Call(smCxSmIcon)
+	sy, _, _ := getMetrics.Call(smCySmIcon)
+	bx, _, _ := getMetrics.Call(smCxIcon)
+	by, _, _ := getMetrics.Call(smCyIcon)
+	if small, _, _ := loadImage.Call(hinst, iconGroupID, imageIcon, sx, sy, lrShared); small != 0 {
+		sendMessage.Call(hwnd, wmSetIcon, iconSmall, small)
+	}
+	if big, _, _ := loadImage.Call(hinst, iconGroupID, imageIcon, bx, by, lrShared); big != 0 {
+		sendMessage.Call(hwnd, wmSetIcon, iconBig, big)
+	}
+}
 
 // killElevated 는 관리자 권한으로 실행된 RustDesk(수락 및 권한 상승)까지 끄기 위해
 // Windows 에 권한을 요청해 taskkill 을 실행한다. (일반 종료가 실패했을 때만 사용)
