@@ -28,7 +28,7 @@ import (
 
 var serverBase = "http://127.0.0.1"
 
-const version = "1.0.0"
+const version = "1.0.1"
 
 type launcherConfig struct {
 	Host      string `json:"host"`
@@ -59,7 +59,10 @@ func main() {
 func run() error {
 	code := codeFromFilename()
 	if code == "" {
-		code = askCode()
+		var err error
+		if code, err = askCode(); err != nil {
+			return err
+		}
 	}
 
 	step("접속 코드 확인 중... (" + code + ")")
@@ -101,7 +104,7 @@ func run() error {
 	go func() { exited <- cmd.Wait() }()
 
 	step("이 PC의 원격 ID 확인 중...")
-	id, err := waitForID(60 * time.Second)
+	id, err := waitForID(exe, 45*time.Second)
 	if err != nil {
 		return err
 	}
@@ -141,17 +144,21 @@ func codeFromFilename() string {
 	return ""
 }
 
-func askCode() string {
+func askCode() (string, error) {
 	reader := bufio.NewReader(os.Stdin)
-	for {
+	for i := 0; i < 10; i++ {
 		fmt.Print("담당자에게 받은 6자리 접속 코드를 입력하고 Enter: ")
-		line, _ := reader.ReadString('\n')
+		line, err := reader.ReadString('\n')
 		line = strings.TrimSpace(line)
 		if regexp.MustCompile(`^[0-9]{6}$`).MatchString(line) {
-			return line
+			return line, nil
+		}
+		if err != nil {
+			break
 		}
 		fmt.Println("  숫자 6자리를 입력해 주세요.")
 	}
+	return "", errors.New("접속 코드를 입력받지 못했습니다.")
 }
 
 func step(msg string) { fmt.Println(" ▶ " + msg) }
@@ -282,8 +289,11 @@ func writeConfig(cfg launcherConfig) (func(), error) {
 }
 
 var idRe = regexp.MustCompile(`(?m)^\s*id\s*=\s*['"]([0-9]{6,12})['"]`)
+var idOutRe = regexp.MustCompile(`([0-9]{6,12})`)
 
-func readID() string {
+// readIDFile 은 예전 버전처럼 설정 파일에 ID 가 그대로 있을 때만 쓴다.
+// (최신 RustDesk 는 enc_id 로 암호화해 저장하므로 보통 비어 있다)
+func readIDFile() string {
 	b, err := os.ReadFile(filepath.Join(rustdeskConfigDir(), "RustDesk.toml"))
 	if err != nil {
 		return ""
@@ -294,18 +304,43 @@ func readID() string {
 	return ""
 }
 
-func waitForID(limit time.Duration) (string, error) {
+// readIDCommand 는 "rustdesk.exe --get-id" 로 RustDesk 에게 직접 ID 를 묻는다.
+func readIDCommand(exe string) string {
+	out := getIDOutput(exe, 15*time.Second)
+	if m := idOutRe.FindString(strings.TrimSpace(out)); m != "" {
+		return m
+	}
+	return ""
+}
+
+func waitForID(exe string, limit time.Duration) (string, error) {
 	deadline := time.Now().Add(limit)
+	time.Sleep(3 * time.Second) // RustDesk 가 처음 켜지며 ID 를 만들 시간
 	for time.Now().Before(deadline) {
-		if id := readID(); id != "" {
-			// RustDesk 가 서버에 ID 를 등록할 시간을 잠깐 준다
-			time.Sleep(2 * time.Second)
-			if id2 := readID(); id2 != "" {
-				return id2, nil
-			}
+		if id := readIDCommand(exe); id != "" {
 			return id, nil
 		}
-		time.Sleep(1 * time.Second)
+		if id := readIDFile(); id != "" {
+			return id, nil
+		}
+		time.Sleep(2 * time.Second)
 	}
-	return "", errors.New("원격 ID 를 확인하지 못했습니다. RustDesk 창이 열렸다면 홈페이지에서 '직접 입력하기'로 ID 를 입력해 주세요.")
+	// 자동으로 못 읽으면 고객에게 화면의 ID 만 입력받는다
+	fmt.Println()
+	fmt.Println(" 원격 ID 를 자동으로 확인하지 못했습니다.")
+	fmt.Println(" RustDesk 창 왼쪽 위에 보이는 'ID' 숫자를 입력해 주세요.")
+	reader := bufio.NewReader(os.Stdin)
+	for i := 0; i < 5; i++ {
+		fmt.Print(" ID 입력 후 Enter: ")
+		line, err := reader.ReadString('\n')
+		id := strings.Join(strings.Fields(line), "")
+		if regexp.MustCompile(`^[0-9]{6,12}$`).MatchString(id) {
+			return id, nil
+		}
+		if err != nil {
+			break
+		}
+		fmt.Println("  숫자만 입력해 주세요 (띄어쓰기는 괜찮습니다).")
+	}
+	return "", errors.New("원격 ID 를 확인하지 못했습니다. 홈페이지에서 '직접 입력하기'로 진행해 주세요.")
 }
