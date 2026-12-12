@@ -19,7 +19,7 @@ import (
 // 서버 주소는 빌드할 때 -ldflags "-X main.serverBase=..." 로 넣는다.
 var serverBase = "http://127.0.0.1"
 
-const version = "1.1.1"
+const version = "1.1.2"
 
 // 화면(GUI 또는 콘솔)이 구현하는 인터페이스
 type ui interface {
@@ -207,8 +207,13 @@ func (s *session) cleanup() {
 	s.cmd, s.restore = nil, nil
 	s.mu.Unlock()
 	if cmd != nil && cmd.Process != nil {
+		// RustDesk 는 화면 공유·연결 관리용 자식 프로세스를 따로 띄우므로
+		// 처음 실행한 프로세스만 끄면 원격이 계속된다. 관련 프로세스를 모두 끈다.
+		killTree(cmd.Process.Pid)
 		cmd.Process.Kill()
-		time.Sleep(500 * time.Millisecond)
+		killAllRustdesk()
+		time.Sleep(700 * time.Millisecond)
+		killAllRustdesk() // 종료 중에 새로 뜬 프로세스까지 한 번 더
 	}
 	if restore != nil {
 		restore()

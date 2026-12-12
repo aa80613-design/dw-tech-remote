@@ -196,20 +196,47 @@ func attachConsole() {
 	}
 }
 
-// running 은 RustDesk 가 이미 실행 중인지 확인한다.
-func running() bool {
+// rustdeskPIDs 는 실행 중인 RustDesk 관련 프로세스 번호를 모두 찾는다.
+// (이름이 rustdesk 로 시작: rustdesk.exe, 서버 정보가 들어간 rustdesk-host=...exe 등)
+func rustdeskPIDs() []string {
 	cmd := exec.Command("tasklist", "/FO", "CSV", "/NH")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	out, err := cmd.Output()
 	if err != nil {
-		return false
+		return nil
 	}
-	for _, line := range strings.Split(strings.ToLower(string(out)), "\n") {
-		if strings.HasPrefix(line, "\"rustdesk") {
-			return true
+	var pids []string
+	for _, line := range strings.Split(string(out), "\n") {
+		cols := strings.Split(strings.TrimSpace(line), "\",\"")
+		if len(cols) < 2 {
+			continue
+		}
+		name := strings.ToLower(strings.TrimPrefix(cols[0], "\""))
+		if strings.HasPrefix(name, "rustdesk") {
+			pids = append(pids, strings.Trim(cols[1], "\""))
 		}
 	}
-	return false
+	return pids
+}
+
+// running 은 RustDesk 가 이미 실행 중인지 확인한다.
+func running() bool { return len(rustdeskPIDs()) > 0 }
+
+func taskkill(args ...string) {
+	cmd := exec.Command("taskkill", append(args, "/T", "/F")...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd.Run()
+}
+
+// killTree 는 프로세스와 그 자식 프로세스를 모두 끈다.
+func killTree(pid int) { taskkill("/PID", fmt.Sprint(pid)) }
+
+// killAllRustdesk 는 RustDesk 관련 프로세스를 모두 끈다.
+// 시작할 때 RustDesk 가 하나도 없음을 확인했으므로, 이때 남은 것은 모두 이 프로그램이 띄운 것이다.
+func killAllRustdesk() {
+	for _, pid := range rustdeskPIDs() {
+		taskkill("/PID", pid)
+	}
 }
 
 // getIDOutput 은 "rustdesk.exe --get-id" 를 창 없이 실행해 출력을 돌려준다.

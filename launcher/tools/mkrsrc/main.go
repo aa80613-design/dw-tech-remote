@@ -26,10 +26,10 @@ func main() {
 	vi.SetFileVersion(os.Args[3])
 	vi.SetProductVersion(os.Args[3])
 	for k, v := range map[string]string{
-		version.FileDescription: "DW Tech 원격지원",
-		version.ProductName:     "DW Tech 원격지원",
-		version.CompanyName:     "DW Tech",
-		version.LegalCopyright:  "© 2026 DW Tech",
+		version.FileDescription:  "DW Tech 원격지원",
+		version.ProductName:      "DW Tech 원격지원",
+		version.CompanyName:      "DW Tech",
+		version.LegalCopyright:   "© 2026 DW Tech",
 		version.OriginalFilename: "DWTech-Remote.exe",
 	} {
 		vi.Set(version.LangDefault, k, v)

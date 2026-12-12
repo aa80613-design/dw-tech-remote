@@ -13,6 +13,9 @@ func main() { runConsole() }
 
 func running() bool { return false }
 
+func killTree(pid int) {}
+func killAllRustdesk() {}
+
 func getIDOutput(exe string, timeout time.Duration) string {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
