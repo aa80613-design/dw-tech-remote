@@ -1,0 +1,224 @@
+//go:build windows
+
+package main
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	webview2 "github.com/jchv/go-webview2"
+)
+
+//go:embed ui.html
+var uiHTML string
+
+func main() {
+	if !runGUI() {
+		// WebView2 를 쓸 수 없는 PC: 글자 창으로 대신 진행
+		attachConsole()
+		runConsole()
+	}
+}
+
+// guiUI 는 WebView2 창 화면이다. 질문(코드·ID 입력)은 화면에서 답이 올 때까지 기다린다.
+type guiUI struct {
+	w        webview2.WebView
+	mu       sync.Mutex
+	codeCh   chan string
+	idCh     chan string
+	closed   chan struct{}
+	lastPush time.Time
+}
+
+func (g *guiUI) call(fn string, args ...any) {
+	parts := make([]string, len(args))
+	for i, a := range args {
+		b, _ := json.Marshal(a)
+		parts[i] = string(b)
+	}
+	js := fmt.Sprintf("window.ui && ui.%s(%s)", fn, strings.Join(parts, ","))
+	g.w.Dispatch(func() { g.w.Eval(js) })
+}
+
+func (g *guiUI) progress(step, pct int, detail string) {
+	// 내려받는 중에는 너무 자주 그리지 않도록 조절
+	g.mu.Lock()
+	if step == 2 && pct < 70 && time.Since(g.lastPush) < 100*time.Millisecond {
+		g.mu.Unlock()
+		return
+	}
+	g.lastPush = time.Now()
+	g.mu.Unlock()
+	g.call("progress", step, pct, detail)
+}
+
+func (g *guiUI) ready(code string)      { g.call("ready", code) }
+func (g *guiUI) fail(title, msg string) { g.call("fail", title, msg) }
+
+func (g *guiUI) askCode(errMsg string) (string, bool) {
+	g.call("askCode", errMsg)
+	select {
+	case c := <-g.codeCh:
+		return c, true
+	case <-g.closed:
+		return "", false
+	}
+}
+
+func (g *guiUI) askID() (string, bool) {
+	g.call("askID")
+	select {
+	case id := <-g.idCh:
+		return id, true
+	case <-g.closed:
+		return "", false
+	}
+}
+
+func (g *guiUI) ended() {
+	g.call("ended")
+	go func() {
+		time.Sleep(3 * time.Second)
+		g.w.Dispatch(func() { g.w.Terminate() })
+	}()
+}
+
+func runGUI() bool {
+	dataDir := filepath.Join(os.Getenv("LOCALAPPDATA"), "DWTech", "webview")
+	os.MkdirAll(dataDir, 0o755)
+	w := webview2.NewWithOptions(webview2.WebViewOptions{
+		Debug:     false,
+		AutoFocus: true,
+		DataPath:  dataDir,
+		WindowOptions: webview2.WindowOptions{
+			Title:  "DW Tech 원격지원",
+			Width:  540,
+			Height: 470,
+			Center: true,
+		},
+	})
+	if w == nil {
+		return false
+	}
+	defer w.Destroy()
+	w.SetSize(540, 470, webview2.HintFixed)
+
+	g := &guiUI{w: w, codeCh: make(chan string, 1), idCh: make(chan string, 1), closed: make(chan struct{})}
+	s := &session{ui: g}
+	var startOnce sync.Once
+	busy := false
+	var busyMu sync.Mutex
+	start := func() {
+		busyMu.Lock()
+		if busy {
+			busyMu.Unlock()
+			return
+		}
+		busy = true
+		busyMu.Unlock()
+		go func() {
+			if c := s.code; c != "" || codeFromFilename() != "" {
+				if c == "" {
+					c = codeFromFilename()
+				}
+				g.call("setCode", c)
+			}
+			s.run()
+			busyMu.Lock()
+			busy = false
+			busyMu.Unlock()
+		}()
+	}
+
+	w.Bind("dwStart", func() { startOnce.Do(start) })
+	w.Bind("dwSubmitCode", func(code string) {
+		code = cleanID(code)
+		if sixDigits.MatchString(code) {
+			g.call("setCode", code)
+			select {
+			case g.codeCh <- code:
+			default:
+			}
+		}
+	})
+	w.Bind("dwSubmitID", func(id string) {
+		id = cleanID(id)
+		if idDigits.MatchString(id) {
+			select {
+			case g.idCh <- id:
+			default:
+			}
+		}
+	})
+	w.Bind("dwRetry", func() {
+		go func() {
+			s.reset()
+			start()
+		}()
+	})
+	w.Bind("dwDisconnect", func() {
+		go func() {
+			s.stop()
+			g.ended()
+		}()
+	})
+	w.Bind("dwClose", func() { w.Dispatch(func() { w.Terminate() }) })
+
+	w.SetHtml(uiHTML)
+	w.Run()
+
+	// 창이 닫히면 원격도 끝낸다
+	close(g.closed)
+	s.stop()
+	return true
+}
+
+// attachConsole 은 GUI 프로그램에 글자 창을 붙인다 (WebView2 가 없을 때).
+func attachConsole() {
+	k := syscall.NewLazyDLL("kernel32.dll")
+	k.NewProc("AllocConsole").Call()
+	k.NewProc("SetConsoleOutputCP").Call(65001)
+	k.NewProc("SetConsoleCP").Call(65001)
+	if f, err := os.OpenFile("CONOUT$", os.O_RDWR, 0); err == nil {
+		os.Stdout, os.Stderr = f, f
+	}
+	if f, err := os.OpenFile("CONIN$", os.O_RDWR, 0); err == nil {
+		os.Stdin = f
+	}
+}
+
+// running 은 RustDesk 가 이미 실행 중인지 확인한다.
+func running() bool {
+	cmd := exec.Command("tasklist", "/FO", "CSV", "/NH")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	out, err := cmd.Output()
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(strings.ToLower(string(out)), "\n") {
+		if strings.HasPrefix(line, "\"rustdesk") {
+			return true
+		}
+	}
+	return false
+}
+
+// getIDOutput 은 "rustdesk.exe --get-id" 를 창 없이 실행해 출력을 돌려준다.
+func getIDOutput(exe string, timeout time.Duration) string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "--get-id")
+	cmd.Dir = filepath.Dir(exe)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	out, _ := cmd.Output()
+	return string(out)
+}

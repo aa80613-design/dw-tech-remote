@@ -10,13 +10,13 @@
 | `server/app.py` | 백엔드 API (Python 표준 라이브러리만 사용, SQLite 저장) |
 | `deploy/install.sh` | 서버 설치·업데이트 스크립트 |
 | `deploy/nginx.conf` | 웹서버 설정 |
-| `launcher/` | 고객용 전용 실행 프로그램 (Go, Windows) · `dist/DWTech-Remote.exe` 가 배포본 |
+| `launcher/` | 고객용 전용 실행 프로그램 (Go, Windows GUI · WebView2) · `dist/DWTech-Remote.exe` 가 배포본. WebView2 가 없는 PC 에서는 글자 창으로 대신 동작 |
 
 전용 프로그램 다시 빌드 (서버 주소가 바뀌면 필요):
 
 ```bash
 cd launcher
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.serverBase=http://서버주소" -o dist/DWTech-Remote.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.serverBase=http://서버주소" -o dist/DWTech-Remote.exe .
 ```
 
 ## 원격 연결 흐름

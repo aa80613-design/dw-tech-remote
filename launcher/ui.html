@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>DW Tech 원격지원</title>
+<style>
+:root{--ink:#0f172a;--sub:#334155;--mute:#64748b;--line:#e2e8f0;--brand:#4f46e5;--ok:#0f766e;--bad:#b91c1c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:'Malgun Gothic','맑은 고딕','Segoe UI',sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+.screen{display:none;height:100%;flex-direction:column;padding:24px 30px 22px;gap:16px}
+.screen.on{display:flex}
+.kicker{margin:0;font-size:12px;font-weight:700;color:var(--brand)}
+h1{margin:4px 0 0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pct{margin:0;font-size:30px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar>div{height:100%;width:0;border-radius:999px;background:var(--brand);transition:width .25s ease}
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.step .dot{width:20px;height:20px;border-radius:999px;border:2px solid #cbd5e1;flex:none;display:flex;align-items:center;justify-content:center}
+.step.cur{color:var(--ink);font-weight:700}
+.step.cur .dot{border:2.5px solid #c7d2fe;border-top-color:var(--brand);animation:spin .9s linear infinite}
+.step.done{color:var(--sub)}
+.step.done .dot{border:0;background:var(--ok)}
+.step .det{margin-left:auto;font-size:12px;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.step.cur .dot{animation:none}}
+.foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.note{margin:0;font-size:12px;color:var(--mute);line-height:1.5}
+.note b{color:var(--sub)}
+button{height:40px;padding:0 18px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:var(--sub);font:inherit;font-size:14px;font-weight:600;cursor:pointer;flex:none}
+button.primary{border:0;background:var(--brand);color:#fff;font-weight:700}
+button.primary:disabled{background:#94a3b8;cursor:default}
+button.danger{border-color:#fecaca;color:var(--bad);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+.badge{width:48px;height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex:none}
+.p{margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
+.prompt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff}
+.av{width:34px;height:34px;border-radius:999px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.chip{padding:7px 12px;border-radius:7px;font-size:12px}
+label{font-size:12px;font-weight:700;color:var(--sub)}
+input{height:56px;border-radius:10px;border:1.5px solid #cbd5e1;padding:0 16px;font:inherit;font-size:24px;font-weight:800;letter-spacing:.35em;text-align:center;color:var(--ink);width:100%;-webkit-user-select:text;user-select:text}
+input.bad{border-color:#dc2626}
+.hint{margin:0;min-height:18px;font-size:12px;color:var(--bad)}
+.box{padding:14px 16px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)}
+.box p{margin:0;font-size:13px;line-height:1.7;color:var(--sub)}
+.btns{margin-top:auto;display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- 1. 진행 중 -->
+<section id="s-progress" class="screen on">
+  <div class="row">
+    <div>
+      <p class="kicker" id="p-code">원격지원 준비</p>
+      <h1>원격지원 연결을 준비하고 있습니다</h1>
+    </div>
+    <p class="pct"><span id="p-pct">0</span>%</p>
+  </div>
+  <div class="bar" role="progressbar" aria-label="연결 준비 진행률" aria-valuemin="0" aria-valuemax="100"><div id="p-bar"></div></div>
+  <div class="steps" id="p-steps"></div>
+  <div class="foot">
+    <p class="note">연결은 고객님이 <b>수락</b>을 눌러야만 시작됩니다.</p>
+    <button onclick="dwClose()">취소</button>
+  </div>
+</section>
+
+<!-- 2. 준비 완료 -->
+<section id="s-ready" class="screen">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="badge" style="background:var(--ok)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+    </div>
+    <div>
+      <p class="kicker" style="color:var(--ok)" id="r-code">준비 완료</p>
+      <h1 style="margin-top:3px">연결 준비가 끝났습니다</h1>
+    </div>
+  </div>
+  <div class="bar"><div style="width:100%;background:var(--ok)"></div></div>
+  <p class="p">담당자가 곧 접속합니다. 아래와 같은 창이 뜨면 <b style="color:var(--ink)">수락</b>을 눌러 주세요.</p>
+  <div class="prompt" aria-hidden="true">
+    <div class="av">DW</div>
+    <div style="flex:1;min-width:0">
+      <p style="margin:0;font-size:13px;font-weight:700;color:#1e1b4b">DW Tech 담당자</p>
+      <p style="margin:2px 0 0;font-size:12px;color:#4338ca">원격 연결을 요청합니다</p>
+    </div>
+    <span class="chip" style="background:var(--brand);color:#fff;font-weight:700;outline:2px dashed #f59e0b;outline-offset:3px">수락</span>
+    <span class="chip" style="background:#fff;border:1px solid #c7d2fe;color:#4338ca">거부</span>
+  </div>
+  <div class="foot">
+    <p class="note">원격을 끝내려면 <b>연결 끊기</b>를 누르세요.<br>이 창을 닫아도 즉시 종료됩니다.</p>
+    <button class="danger" onclick="dwDisconnect()">연결 끊기</button>
+  </div>
+</section>
+
+<!-- 3. 코드 입력 -->
+<section id="s-code" class="screen">
+  <div>
+    <p class="kicker">원격지원 시작</p>
+    <h1>접속 코드를 입력해 주세요</h1>
+    <p class="p" style="margin-top:8px;font-size:13px;color:#475569">담당자에게 전화나 카카오톡으로 받은 6자리 숫자입니다.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <label for="c-input">접속 코드</label>
+    <input id="c-input" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+    <p class="hint" id="c-hint"></p>
+  </div>
+  <div class="btns">
+    <button onclick="dwClose()">닫기</button>
+    <button class="primary" id="c-btn" disabled onclick="submitCode()">연결 시작</button>
+  </div>
+</section>
+
+<!-- 4. ID 직접 입력 -->
+<section id="s-id" class="screen">
+  <div>
+    <p class="kicker">원격 ID 확인</p>
+    <h1>원격 ID를 입력해 주세요</h1>
+    <p class="p" style="margin-top:8px;font-size:13px;color:#475569">자동으로 확인하지 못했습니다. 함께 열린 RustDesk 창 왼쪽 위의 <b>ID</b> 숫자를 그대로 입력하세요.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <label for="i-input">원격 ID</label>
+    <input id="i-input" inputmode="numeric" maxlength="16" placeholder="123 456 789" autocomplete="off" style="letter-spacing:.12em">
+    <p class="hint" id="i-hint"></p>
+  </div>
+  <div class="btns">
+    <button onclick="dwClose()">닫기</button>
+    <button class="primary" id="i-btn" disabled onclick="submitID()">확인</button>
+  </div>
+</section>
+
+<!-- 5. 오류 -->
+<section id="s-error" class="screen">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="badge" style="background:#fef2f2;border:1.5px solid #fecaca">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5"/><path d="M12 16.5h.01"/><circle cx="12" cy="12" r="9.5"/></svg>
+    </div>
+    <div style="min-width:0">
+      <p class="kicker" style="color:var(--bad)">연결을 준비하지 못했습니다</p>
+      <h1 style="margin-top:3px" id="e-title"></h1>
+    </div>
+  </div>
+  <div class="bar"><div id="e-bar" style="background:#dc2626"></div></div>
+  <div class="box">
+    <p style="font-weight:700;color:var(--ink);margin-bottom:6px" id="e-msg"></p>
+    <p>1. 인터넷이 연결되어 있는지 확인하세요.<br>2. 아래 <b>다시 시도</b>를 누르세요.<br>3. 계속 안 되면 카카오톡 <b>aa8061</b>로 연락 주세요.</p>
+  </div>
+  <div class="btns">
+    <button onclick="dwClose()">닫기</button>
+    <button class="primary" onclick="retry()">다시 시도</button>
+  </div>
+</section>
+
+<!-- 6. 종료 -->
+<section id="s-ended" class="screen" style="align-items:center;justify-content:center;text-align:center">
+  <div class="badge" style="background:#f1f5f9">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  </div>
+  <h1>원격지원이 종료되었습니다</h1>
+  <p class="p">이용해 주셔서 감사합니다. 이 창은 곧 자동으로 닫힙니다.</p>
+</section>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LABELS = ["접속 코드 확인","연결 설정 받기","원격 프로그램 준비","원격 프로그램 실행","이 PC의 원격 ID 확인","담당자에게 연결 준비 알림"];
+  const ICON_OK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  let lastPct = 0;
+
+  $('p-steps').innerHTML = LABELS.map((l, i) =>
+    `<div class="step" id="st-${i}"><div class="dot"></div><span></span><span class="det"></span></div>`).join('');
+  LABELS.forEach((l, i) => { $('st-' + i).children[1].textContent = l; });
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+    const f = document.querySelector('#s-' + id + ' input');
+    if (f) setTimeout(() => f.focus(), 50);
+  }
+  const fmtCode = c => c ? c.slice(0, 3) + ' ' + c.slice(3) : '';
+
+  function digitsOnly(input, btn, max, test) {
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/[^0-9 ]/g, '').slice(0, max);
+      btn.disabled = !test(input.value.replace(/\s/g, ''));
+      input.classList.remove('bad');
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !btn.disabled) btn.click(); });
+  }
+  digitsOnly($('c-input'), $('c-btn'), 6, v => /^\d{6}$/.test(v));
+  digitsOnly($('i-input'), $('i-btn'), 16, v => /^\d{6,12}$/.test(v));
+
+  window.submitCode = () => { $('c-hint').textContent = ''; dwSubmitCode($('c-input').value.replace(/\s/g, '')); show('progress'); };
+  window.submitID = () => { dwSubmitID($('i-input').value.replace(/\s/g, '')); show('progress'); };
+  window.retry = () => { show('progress'); dwRetry(); };
+
+  window.ui = {
+    progress(step, pct, detail) {
+      show('progress');
+      lastPct = pct;
+      $('p-pct').textContent = pct;
+      $('p-bar').style.width = pct + '%';
+      LABELS.forEach((l, i) => {
+        const el = $('st-' + i);
+        const done = i < step || pct >= 100;
+        el.className = 'step' + (done ? ' done' : i === step ? ' cur' : '');
+        el.children[0].innerHTML = done ? ICON_OK : '';
+        el.children[2].textContent = done ? '완료' : i === step ? (detail || '진행 중') : '';
+      });
+    },
+    setCode(code) { $('p-code').textContent = '접속 코드 ' + fmtCode(code); },
+    ready(code) { $('r-code').textContent = '접속 코드 ' + fmtCode(code) + ' · 준비 완료'; show('ready'); },
+    fail(title, msg) {
+      $('e-title').textContent = title; $('e-msg').textContent = msg;
+      $('e-bar').style.width = Math.max(lastPct, 8) + '%';
+      show('error');
+    },
+    askCode(err) {
+      $('c-input').value = ''; $('c-btn').disabled = true;
+      $('c-hint').textContent = err || '';
+      $('c-input').classList.toggle('bad', !!err);
+      show('code');
+    },
+    askID() { $('i-input').value = ''; $('i-btn').disabled = true; show('id'); },
+    ended() { show('ended'); },
+  };
+
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('load', () => dwStart());
+})();
+</script>
+</body>
+</html>

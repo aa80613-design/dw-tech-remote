@@ -9,7 +9,9 @@ import (
 )
 
 // 개발·테스트용 (Windows 가 아닌 환경)
-func setupConsole() {}
+func main() { runConsole() }
+
+func running() bool { return false }
 
 func getIDOutput(exe string, timeout time.Duration) string {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
@@ -17,5 +19,3 @@ func getIDOutput(exe string, timeout time.Duration) string {
 	out, _ := exec.CommandContext(ctx, exe, "--get-id").Output()
 	return string(out)
 }
-
-func running() bool { return false }
