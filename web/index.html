@@ -1089,8 +1089,11 @@
               <button onclick="copyText('${esc(s.rdPw)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">복사</button>
             </div>
           </div>
+          <p class="mt-2 text-[11px] text-slate-500 leading-relaxed">
+            연결 방법: <strong>ID 복사</strong> → RustDesk 오른쪽 "원격 ID" 칸에 붙여넣고 <strong>연결</strong> → 비밀번호 창이 뜨면 <strong>비밀번호 복사</strong> 후 붙여넣기
+          </p>
           <div class="mt-2 flex flex-wrap gap-2">
-            <a href="rustdesk://connection/new/${encodeURIComponent(s.rdId)}?password=${encodeURIComponent(s.rdPw)}" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">RustDesk로 바로 연결</a>
+            <a href="rustdesk://connection/new/${encodeURIComponent(s.rdId)}?password=${encodeURIComponent(s.rdPw)}" class="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold">RustDesk 앱 열기 (설치형만)</a>
             <button onclick="finishSession('${esc(s.code)}')" class="px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">완료 처리</button>
           </div>` : '';
         return `
