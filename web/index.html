@@ -1077,12 +1077,7 @@
           <button onclick="removeTargetTag(${idx})" class="text-slate-400 hover:text-rose-600 font-bold" aria-label="태그 삭제">×</button>
         </span>`).join('');
 
-      const clientRow = admin.clientUrl ? `
-        <div class="p-4 bg-brand-50/50 flex items-center justify-between gap-3">
-          <div><span class="px-2 py-0.5 rounded bg-brand-100 text-brand-700 text-[11px] font-bold">원격접속</span>
-          <span class="text-xs font-bold text-slate-900 ml-1">DW Tech 원격지원 프로그램 (Windows)</span>
-          <p class="text-xs text-slate-500 mt-1">서버에서 자동 제공 (삭제 불가)</p></div>
-        </div>` : '';
+      const clientRow = '';
       $('admin-files-table').innerHTML = clientRow + (admin.files.map(file => `
         <div class="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>

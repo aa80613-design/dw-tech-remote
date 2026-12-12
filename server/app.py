@@ -237,11 +237,8 @@ def clean_site(data):
 def public_files():
     with db() as c:
         rows = c.execute("SELECT id, name, category, size, desc, date FROM files ORDER BY date DESC, rowid DESC").fetchall()
+    # 원격지원 프로그램은 접속 코드 입력 후 전용 런처로 받으므로 자료실에는 넣지 않는다.
     out = []
-    if CLIENT_URL:
-        out.append({"id": "client", "name": "DW Tech 원격지원 프로그램 (Windows)", "category": "원격접속",
-                    "size": "", "desc": "원격지원 연결용 프로그램입니다. 내려받아 실행만 하면 됩니다 (설치 불필요).",
-                    "date": "", "url": CLIENT_URL})
     for r in rows:
         out.append({"id": r["id"], "name": r["name"], "category": r["category"], "size": human_size(r["size"]),
                     "desc": r["desc"], "date": r["date"], "url": f"/api/files/{r['id']}"})
