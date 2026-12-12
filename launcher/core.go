@@ -19,7 +19,20 @@ import (
 // 서버 주소는 빌드할 때 -ldflags "-X main.serverBase=..." 로 넣는다.
 var serverBase = "http://127.0.0.1"
 
-const version = "1.1.4"
+// fallbackBase 는 serverBase(HTTPS 도메인)에 접속하지 못할 때 쓰는 예비 주소다.
+// 오래된 Windows 처럼 인증서를 확인하지 못하는 PC 를 위한 것. -X main.fallbackBase=... 로 넣는다.
+var fallbackBase = ""
+
+// switchToFallback 은 예비 주소로 바꿀 수 있으면 바꾸고 true 를 돌려준다.
+func switchToFallback() bool {
+	if fallbackBase == "" || serverBase == fallbackBase {
+		return false
+	}
+	serverBase = fallbackBase
+	return true
+}
+
+const version = "1.2.0"
 
 // 화면(GUI 또는 콘솔)이 구현하는 인터페이스
 type ui interface {
@@ -301,6 +314,9 @@ var errNetwork = errors.New("서버에 연결하지 못했습니다. 인터넷 �
 
 func getJSON(path string, out any) error {
 	resp, err := httpClient.Get(serverBase + path)
+	if err != nil && switchToFallback() {
+		resp, err = httpClient.Get(serverBase + path)
+	}
 	if err != nil {
 		return errNetwork
 	}
@@ -310,6 +326,9 @@ func getJSON(path string, out any) error {
 func postJSON(path string, in any, out any) error {
 	b, _ := json.Marshal(in)
 	resp, err := httpClient.Post(serverBase+path, "application/json", bytes.NewReader(b))
+	if err != nil && switchToFallback() {
+		resp, err = httpClient.Post(serverBase+path, "application/json", bytes.NewReader(b))
+	}
 	if err != nil {
 		return errNetwork
 	}

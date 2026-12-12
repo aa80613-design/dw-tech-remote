@@ -16,7 +16,7 @@
 
 ```bash
 cd launcher
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.serverBase=http://서버주소" -o dist/DWTech-Remote.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.serverBase=https://dwsupport.co.kr -X main.fallbackBase=http://43.200.110.236" -o dist/DWTech-Remote.exe .
 ```
 
 아이콘·파일 정보(`rsrc_windows_amd64.syso`)를 다시 만들 때 (`assets/icon.ico` 수정 후):
