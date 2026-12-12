@@ -65,7 +65,7 @@
       </a>
 
       <!-- 메인 메뉴 (일반 사용자 뷰) -->
-      <nav id="public-nav-links" class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+      <nav id="public-nav-links" class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600 whitespace-nowrap">
         <a href="#services" class="hover:text-brand-600 transition-colors">핵심 업무 영역</a>
         <a href="#coverage" class="hover:text-brand-600 transition-colors">지원 대상·권역</a>
         <a href="#downloads" class="hover:text-brand-600 transition-colors">병의원 자료실</a>
@@ -74,12 +74,12 @@
 
       <!-- 우측 액션 버튼 -->
       <div class="flex items-center gap-2.5">
-        <div id="status-badge-nav" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <div id="status-badge-nav" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span id="nav-status-text">원격지원 즉시 가능</span>
         </div>
 
-        <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-sm">
+        <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-sm whitespace-nowrap">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           <span id="admin-btn-label">관리자 페이지</span>
         </button>
@@ -796,7 +796,7 @@
         offline: ['bg-slate-100 text-slate-600 border-slate-200', '긴급 접수 운영 중'],
       };
       const m = modes[b.statusMode] || modes.online;
-      statusBadge.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ' + m[0];
+      statusBadge.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap ' + m[0];
       $('nav-status-text').textContent = m[1];
 
       $('services-grid').innerHTML = site.services.map(srv => `
