@@ -862,7 +862,8 @@
         const r = await api('/code/verify', { method: 'POST', json: { code } });
         verifiedCode = code;
         if (r.clientUrl) $('rstep-2-download').href = r.clientUrl;
-        showRemoteStep(2);
+        // 이전 코드로 ID·비밀번호까지 입력해 둔 경우 바로 3단계로 이어서 진행
+        showRemoteStep($('rd-id-input').value.trim() && $('rd-pw-input').value.trim() ? 3 : 2);
       } catch (e) {
         showError('rstep-1-error', e.message);
       } finally { btn.disabled = false; }
@@ -880,7 +881,16 @@
         $('rd-pw-input').value = '';
         showRemoteStep(4);
       } catch (e) {
-        showError('rstep-3-error', e.message);
+        if (e.status === 404) {
+          // 코드가 만료·삭제된 경우: 입력한 ID·비밀번호는 그대로 두고 새 코드만 다시 받도록 안내
+          verifiedCode = null;
+          $('remote-code-input').value = '';
+          showRemoteStep(1);
+          showError('rstep-1-error', '코드가 만료되었거나 바뀌었습니다. 담당자에게 받은 새 코드를 입력해 주세요. 입력하신 ID·비밀번호는 그대로 유지됩니다.');
+          $('remote-code-input').focus();
+        } else {
+          showError('rstep-3-error', e.message);
+        }
       } finally { btn.disabled = false; }
     }
 
