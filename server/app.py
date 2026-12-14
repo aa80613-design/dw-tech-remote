@@ -152,12 +152,42 @@ def hash_password(pw, salt=None):
     return {"salt": salt.hex(), "hash": dk.hex(), "iter": 300_000}
 
 
-def check_password(pw):
-    stored = get_setting("admin_pw")
-    if not stored:
+def check_password(pw, key="admin_pw"):
+    stored = get_setting(key)
+    if not stored or not pw:
         return False
     dk = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(stored["salt"]), stored["iter"])
     return hmac.compare_digest(dk.hex(), stored["hash"])
+
+
+# --- 자료실 비밀번호 -----------------------------------------------------------
+# 비밀번호를 맞히면 브라우저에 짧은 기간(FILES_TTL) 쓸 수 있는 쿠키를 준다.
+FILES_TTL = 2 * 3600
+_files_tokens = {}
+_files_lock = threading.Lock()
+
+
+def new_files_token():
+    token = secrets.token_urlsafe(32)
+    t = time.time()
+    with _files_lock:
+        for k in [k for k, exp in _files_tokens.items() if exp < t]:
+            del _files_tokens[k]
+        _files_tokens[token] = t + FILES_TTL
+    return token
+
+
+def valid_files_token(token):
+    if not token:
+        return False
+    with _files_lock:
+        exp = _files_tokens.get(token)
+    return bool(exp and exp > time.time())
+
+
+def drop_all_files_tokens():
+    with _files_lock:
+        _files_tokens.clear()
 
 
 def new_admin_session():
@@ -498,7 +528,32 @@ def api_code_submit(h):
     h.send_json(200, {"ok": True})
 
 
+def files_unlocked(h):
+    return valid_files_token(h.cookie("dwfiles")) or valid_admin_session(h.cookie("dwsid"))
+
+
+def api_files_unlock(h):
+    ip = h.client_ip()
+    if rate_limited("files_pw", ip, 10, 900):
+        raise ApiError(429, "비밀번호를 너무 많이 틀렸습니다. 15분 후 다시 시도해 주세요.")
+    d = h.read_json()
+    if not get_setting("files_pw"):
+        raise ApiError(503, "자료실 비밀번호가 아직 설정되지 않았습니다. 담당자에게 문의해 주세요.")
+    if not check_password(text(d.get("password"), 100), "files_pw"):
+        raise ApiError(401, "비밀번호가 올바르지 않습니다.")
+    token = new_files_token()
+    secure = "; Secure" if h.is_https() else ""
+    h.send_json(200, {"ok": True}, [("Set-Cookie", f"dwfiles={token}; Path=/api/files; HttpOnly; SameSite=Strict; Max-Age={FILES_TTL}{secure}")])
+
+
+def api_files_access(h):
+    h.send_json(200, {"unlocked": files_unlocked(h)})
+
+
 def api_file_download(h, file_id):
+    if not files_unlocked(h):
+        # 주소를 직접 열었을 때도 비밀번호 없이 받을 수 없게 한다.
+        raise ApiError(403, "자료실 비밀번호를 먼저 입력해 주세요.")
     with db() as c:
         row = c.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
     if not row:
@@ -554,7 +609,18 @@ def api_admin_data(h):
     for t in tickets:
         t["createdAt"] = t.pop("created_at")
     h.send_json(200, {"site": get_setting("site", DEFAULT_SITE), "tickets": tickets, "sessions": sessions,
-                      "files": files, "clientUrl": CLIENT_URL})
+                      "files": files, "clientUrl": CLIENT_URL, "filesPwSet": bool(get_setting("files_pw"))})
+
+
+def api_files_password(h):
+    h.require_admin()
+    d = h.read_json()
+    pw = d.get("password")
+    if not isinstance(pw, str) or not (4 <= len(pw) <= 100) or pw != pw.strip():
+        raise ApiError(400, "자료실 비밀번호는 앞뒤 공백 없이 4~100자로 정해 주세요.")
+    set_setting("files_pw", hash_password(pw))
+    drop_all_files_tokens()  # 바꾸면 기존에 열어 둔 브라우저도 다시 입력해야 함
+    h.send_json(200, {"ok": True})
 
 
 def api_site_update(h):
@@ -673,6 +739,9 @@ ROUTES = {
     ("PUT", "/admin/site"): api_site_update,
     ("POST", "/admin/sessions"): api_session_create,
     ("POST", "/admin/files"): api_file_upload,
+    ("POST", "/files/unlock"): api_files_unlock,
+    ("GET", "/files/access"): api_files_access,
+    ("PUT", "/admin/files-password"): api_files_password,
 }
 ROUTE_PATTERNS = [
     (("GET", re.compile(r"^/files/(f[0-9a-f]{12})$")), api_file_download),
