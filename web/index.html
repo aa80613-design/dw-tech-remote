@@ -616,7 +616,7 @@
 
         <h2 class="text-base font-extrabold text-slate-900 mb-4">새 자료실 파일 등록</h2>
         <form onsubmit="handleAdminAddFile(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200 mb-8">
-          <div class="md:col-span-4">
+          <div class="md:col-span-3">
             <input type="file" id="new-file-input" required
               class="w-full text-xs file:mr-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-slate-900 file:text-white" />
           </div>
@@ -628,8 +628,12 @@
               <option value="보안/매뉴얼">보안/매뉴얼</option>
             </select>
           </div>
-          <div class="md:col-span-4">
+          <div class="md:col-span-3">
             <input type="text" id="new-file-desc" maxlength="200" placeholder="간단한 파일 설명"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <input type="password" id="new-file-pw" maxlength="100" autocomplete="new-password" placeholder="개별 비밀번호 (선택)"
               class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white" />
           </div>
           <div class="md:col-span-2">
@@ -637,6 +641,7 @@
               + 업로드
             </button>
           </div>
+          <p class="md:col-span-12 text-[11px] text-slate-500">개별 비밀번호를 비워 두면 위의 공통 자료실 비밀번호로 받을 수 있습니다.</p>
           <p id="new-file-progress" class="hidden md:col-span-12 text-xs font-semibold text-brand-700"></p>
         </form>
 
@@ -703,7 +708,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-500 mb-1">자료실 파일은 비밀번호를 아는 분만 받을 수 있습니다.</p>
+      <p id="files-pw-desc" class="text-xs text-slate-500 mb-1">자료실 파일은 비밀번호를 아는 분만 받을 수 있습니다.</p>
       <p class="text-xs text-slate-500 mb-4">비밀번호는 담당자에게 문의해 주세요.</p>
       <p id="files-pw-target" class="text-xs font-bold text-slate-800 mb-2 truncate"></p>
       <input type="password" id="files-pw-input" autocomplete="off" onkeydown="if(event.key==='Enter') submitFilesPw()" placeholder="비밀번호 입력"
@@ -882,11 +887,12 @@
             <div class="flex items-center gap-2 mb-1.5">
               <span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-bold">${esc(file.category)}</span>
               <span class="text-[11px] text-slate-400">${esc([file.size, file.date].filter(Boolean).join(' · '))}</span>
+              ${file.ownPw ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">개별 비밀번호</span>' : ''}
             </div>
             <h4 class="text-sm font-bold text-slate-900 truncate">${esc(file.name)}</h4>
             <p class="text-xs text-slate-500 mt-1 line-clamp-1">${esc(file.desc)}</p>
           </div>
-          <button type="button" data-url="${esc(file.url)}" data-name="${esc(file.name)}" onclick="requestFileDownload(this)" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-brand-600 text-slate-700 hover:text-white border border-slate-200 hover:border-brand-600 text-xs font-bold transition-all">
+          <button type="button" data-url="${esc(file.url)}" data-name="${esc(file.name)}" data-id="${esc(file.id)}" data-own="${file.ownPw ? '1' : ''}" onclick="requestFileDownload(this)" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-brand-600 text-slate-700 hover:text-white border border-slate-200 hover:border-brand-600 text-xs font-bold transition-all">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>다운로드
           </button>
         </div>`).join('');
@@ -1120,10 +1126,17 @@
               <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">${esc(file.category)}</span>
               <span class="text-xs font-bold text-slate-900">${esc(file.name)}</span>
               <span class="text-[11px] text-slate-400">(${esc(file.size)} · ${esc(file.date)})</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${file.ownPw ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}">${file.ownPw ? '개별 비밀번호' : '공통 비밀번호'}</span>
             </div>
             <p class="text-xs text-slate-500 mt-1">${esc(file.desc)}</p>
           </div>
-          <button onclick="deleteAdminFile('${esc(file.id)}')" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">삭제</button>
+          <div class="flex flex-wrap items-center gap-1.5 self-start sm:self-center">
+            <input type="password" id="file-pw-${esc(file.id)}" maxlength="100" autocomplete="new-password" placeholder="${file.ownPw ? '새 개별 비밀번호' : '개별 비밀번호'}"
+              class="w-32 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300" />
+            <button onclick="setFilePassword('${esc(file.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">${file.ownPw ? '변경' : '걸기'}</button>
+            ${file.ownPw ? `<button onclick="clearFilePassword('${esc(file.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">해제</button>` : ''}
+            <button onclick="deleteAdminFile('${esc(file.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">삭제</button>
+          </div>
         </div>`).join('') || (clientRow ? '' : '<p class="p-4 text-xs text-slate-400">등록된 파일이 없습니다.</p>'));
 
       const pendingTickets = admin.tickets.filter(t => t.status !== '완료').length;
@@ -1263,6 +1276,8 @@
       e.preventDefault();
       const file = $('new-file-input').files[0];
       if (!file) return;
+      const filePw = $('new-file-pw').value;
+      if (filePw && (filePw.length < 4 || filePw !== filePw.trim())) { showToast('개별 비밀번호는 앞뒤 공백 없이 4자 이상으로 정해 주세요.'); return; }
       const q = new URLSearchParams({ name: file.name, category: $('new-file-cat').value, desc: $('new-file-desc').value });
       const prog = $('new-file-progress'); const btn = $('new-file-btn');
       btn.disabled = true; prog.classList.remove('hidden'); prog.textContent = '업로드 준비 중...';
@@ -1275,7 +1290,14 @@
         btn.disabled = false; prog.classList.add('hidden');
         let msg = '업로드하지 못했습니다.';
         try { msg = JSON.parse(xhr.responseText).error || msg; } catch (err) {}
-        if (xhr.status === 201) { e.target.reset(); showToast('자료실에 등록했습니다.'); loadAdmin(); }
+        if (xhr.status === 201) {
+          const id = JSON.parse(xhr.responseText).id;
+          e.target.reset();
+          if (filePw) {
+            adminAction(() => api('/admin/files/' + id + '/password', { method: 'PUT', json: { password: filePw } }),
+              '자료실에 등록하고 개별 비밀번호를 걸었습니다.');
+          } else { showToast('자료실에 등록했습니다.'); loadAdmin(); }
+        }
         else showToast(xhr.status === 413 ? '파일이 너무 큽니다 (최대 300MB).' : msg);
       };
       xhr.onerror = () => { btn.disabled = false; prog.classList.add('hidden'); showToast('업로드 중 연결이 끊겼습니다.'); };
@@ -1304,14 +1326,22 @@
       a.remove();
     }
 
+    let pendingFileId = null;
+    let pendingOwn = false;
+
     async function requestFileDownload(btn) {
       const url = btn.dataset.url;
       if (!url || !url.startsWith('/api/files/')) return;
       try {
-        const r = await api('/files/access');
+        const r = await api('/files/access?id=' + encodeURIComponent(btn.dataset.id || ''));
         if (r.unlocked) { startDownload(url); return; }
       } catch (e) {}
       pendingDownload = url;
+      pendingFileId = btn.dataset.id || null;
+      pendingOwn = btn.dataset.own === '1';
+      $('files-pw-desc').textContent = pendingOwn
+        ? '이 파일은 별도의 비밀번호가 걸려 있습니다.'
+        : '자료실 파일은 비밀번호를 아는 분만 받을 수 있습니다.';
       $('files-pw-target').textContent = btn.dataset.name || '';
       $('files-pw-input').value = '';
       showError('files-pw-error', '');
@@ -1330,17 +1360,30 @@
       const btn = $('files-pw-btn');
       btn.disabled = true;
       try {
-        await api('/files/unlock', { method: 'POST', json: { password: pw } });
+        const r = await api('/files/unlock', { method: 'POST', json: { password: pw, fileId: pendingFileId } });
         const url = pendingDownload;
         closeFilesPwModal();
         if (url) startDownload(url);
-        showToast('확인되었습니다. 2시간 동안 다른 자료도 바로 받을 수 있습니다.');
+        showToast(r.scope === 'file' ? '확인되었습니다. 다운로드를 시작합니다.'
+          : '확인되었습니다. 2시간 동안 다른 자료도 바로 받을 수 있습니다.');
       } catch (e) {
         showError('files-pw-error', e.message);
         $('files-pw-input').select();
       } finally {
         btn.disabled = false;
       }
+    }
+
+    async function setFilePassword(id) {
+      const input = $('file-pw-' + id);
+      const pw = input ? input.value : '';
+      if (pw.length < 4 || pw !== pw.trim()) { showToast('개별 비밀번호는 앞뒤 공백 없이 4자 이상으로 정해 주세요.'); return; }
+      await adminAction(() => api('/admin/files/' + id + '/password', { method: 'PUT', json: { password: pw } }), '개별 비밀번호를 저장했습니다.');
+    }
+
+    async function clearFilePassword(id) {
+      if (!confirm('이 파일의 개별 비밀번호를 없애고 공통 비밀번호로 받게 할까요?')) return;
+      await adminAction(() => api('/admin/files/' + id + '/password', { method: 'PUT', json: { password: '' } }), '공통 비밀번호로 바꿨습니다.');
     }
 
     async function saveFilesPassword() {
@@ -1356,7 +1399,7 @@
       setFileCategory, renderFiles, handleCodeConnect, handleRemoteSubmit, showRemoteStep, useManualEntry, handleTicketSubmit,
       createSession, finishSession, deleteSession, saveGeneralSettings, saveServicesSettings, addTargetTag,
       removeTargetTag, handleAdminAddFile, deleteAdminFile, cycleTicketStatus, deleteTicket, copyText,
-      requestFileDownload, closeFilesPwModal, submitFilesPw, saveFilesPassword,
+      requestFileDownload, closeFilesPwModal, submitFilesPw, saveFilesPassword, setFilePassword, clearFilePassword,
     });
 
     icons();

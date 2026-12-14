@@ -113,6 +113,9 @@ def init_db():
             CREATE TABLE IF NOT EXISTS admin_sessions (token TEXT PRIMARY KEY, expires_at REAL);
             """
         )
+        cols = [r["name"] for r in c.execute("PRAGMA table_info(files)")]
+        if "pw" not in cols:
+            c.execute("ALTER TABLE files ADD COLUMN pw TEXT")
         if not c.execute("SELECT 1 FROM settings WHERE k='site'").fetchone():
             c.execute("INSERT INTO settings VALUES ('site', ?)", (json.dumps(DEFAULT_SITE, ensure_ascii=False),))
         else:
@@ -152,12 +155,15 @@ def hash_password(pw, salt=None):
     return {"salt": salt.hex(), "hash": dk.hex(), "iter": 300_000}
 
 
-def check_password(pw, key="admin_pw"):
-    stored = get_setting(key)
+def verify_hash(stored, pw):
     if not stored or not pw:
         return False
     dk = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(stored["salt"]), stored["iter"])
     return hmac.compare_digest(dk.hex(), stored["hash"])
+
+
+def check_password(pw, key="admin_pw"):
+    return verify_hash(get_setting(key), pw)
 
 
 # --- 자료실 비밀번호 -----------------------------------------------------------
@@ -167,27 +173,47 @@ _files_tokens = {}
 _files_lock = threading.Lock()
 
 
-def new_files_token():
-    token = secrets.token_urlsafe(32)
+def grant_files_token(token, file_id=None):
+    """기존 토큰이 살아 있으면 권한을 더하고, 없으면 새로 만든다.
+    file_id 가 없으면 공통 비밀번호(개별 비밀번호 없는 파일 전체) 권한."""
     t = time.time()
     with _files_lock:
-        for k in [k for k, exp in _files_tokens.items() if exp < t]:
+        for k in [k for k, v in _files_tokens.items() if v["exp"] < t]:
             del _files_tokens[k]
-        _files_tokens[token] = t + FILES_TTL
+        cur = _files_tokens.get(token) if token else None
+        if not cur:
+            token = secrets.token_urlsafe(32)
+            cur = {"exp": 0, "all": False, "files": set()}
+            _files_tokens[token] = cur
+        cur["exp"] = t + FILES_TTL
+        if file_id:
+            cur["files"].add(file_id)
+        else:
+            cur["all"] = True
     return token
 
 
-def valid_files_token(token):
+def token_allows(token, file_id, has_own_pw):
     if not token:
         return False
     with _files_lock:
-        exp = _files_tokens.get(token)
-    return bool(exp and exp > time.time())
+        cur = _files_tokens.get(token)
+        if not cur or cur["exp"] < time.time():
+            return False
+        return file_id in cur["files"] if has_own_pw else cur["all"]
 
 
-def drop_all_files_tokens():
+def drop_common_grants():
+    """공통 비밀번호를 바꾸면 공통 권한만 없앤다."""
     with _files_lock:
-        _files_tokens.clear()
+        for v in _files_tokens.values():
+            v["all"] = False
+
+
+def drop_file_grants(file_id):
+    with _files_lock:
+        for v in _files_tokens.values():
+            v["files"].discard(file_id)
 
 
 def new_admin_session():
@@ -266,12 +292,12 @@ def clean_site(data):
 
 def public_files():
     with db() as c:
-        rows = c.execute("SELECT id, name, category, size, desc, date FROM files ORDER BY date DESC, rowid DESC").fetchall()
+        rows = c.execute("SELECT id, name, category, size, desc, date, pw FROM files ORDER BY date DESC, rowid DESC").fetchall()
     # 원격지원 프로그램은 접속 코드 입력 후 전용 런처로 받으므로 자료실에는 넣지 않는다.
     out = []
     for r in rows:
         out.append({"id": r["id"], "name": r["name"], "category": r["category"], "size": human_size(r["size"]),
-                    "desc": r["desc"], "date": r["date"], "url": f"/api/files/{r['id']}"})
+                    "desc": r["desc"], "date": r["date"], "url": f"/api/files/{r['id']}", "ownPw": bool(r["pw"])})
     return out
 
 
@@ -528,8 +554,18 @@ def api_code_submit(h):
     h.send_json(200, {"ok": True})
 
 
-def files_unlocked(h):
-    return valid_files_token(h.cookie("dwfiles")) or valid_admin_session(h.cookie("dwsid"))
+FILE_ID_RE = re.compile(r"^f[0-9a-f]{12}$")
+
+
+def file_pw_row(file_id):
+    with db() as c:
+        return c.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
+
+
+def file_unlocked(h, row):
+    if valid_admin_session(h.cookie("dwsid")):
+        return True
+    return token_allows(h.cookie("dwfiles"), row["id"], bool(row["pw"]))
 
 
 def api_files_unlock(h):
@@ -537,27 +573,40 @@ def api_files_unlock(h):
     if rate_limited("files_pw", ip, 10, 900):
         raise ApiError(429, "비밀번호를 너무 많이 틀렸습니다. 15분 후 다시 시도해 주세요.")
     d = h.read_json()
-    if not get_setting("files_pw"):
-        raise ApiError(503, "자료실 비밀번호가 아직 설정되지 않았습니다. 담당자에게 문의해 주세요.")
-    if not check_password(text(d.get("password"), 100), "files_pw"):
-        raise ApiError(401, "비밀번호가 올바르지 않습니다.")
-    token = new_files_token()
+    pw = text(d.get("password"), 100)
+    fid = d.get("fileId")
+    row = file_pw_row(fid) if isinstance(fid, str) and FILE_ID_RE.match(fid) else None
+    if row and row["pw"]:
+        # 개별 비밀번호가 걸린 파일: 그 파일 비밀번호로만 열린다
+        if not verify_hash(json.loads(row["pw"]), pw):
+            raise ApiError(401, "비밀번호가 올바르지 않습니다.")
+        grant = row["id"]
+    else:
+        if not get_setting("files_pw"):
+            raise ApiError(503, "자료실 비밀번호가 아직 설정되지 않았습니다. 담당자에게 문의해 주세요.")
+        if not check_password(pw, "files_pw"):
+            raise ApiError(401, "비밀번호가 올바르지 않습니다.")
+        grant = None
+    token = grant_files_token(h.cookie("dwfiles"), grant)
     secure = "; Secure" if h.is_https() else ""
-    h.send_json(200, {"ok": True}, [("Set-Cookie", f"dwfiles={token}; Path=/api/files; HttpOnly; SameSite=Strict; Max-Age={FILES_TTL}{secure}")])
+    h.send_json(200, {"ok": True, "scope": "file" if grant else "all"},
+                [("Set-Cookie", f"dwfiles={token}; Path=/api/files; HttpOnly; SameSite=Strict; Max-Age={FILES_TTL}{secure}")])
 
 
 def api_files_access(h):
-    h.send_json(200, {"unlocked": files_unlocked(h)})
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(h.path).query)
+    fid = (q.get("id") or [""])[0]
+    row = file_pw_row(fid) if FILE_ID_RE.match(fid) else None
+    h.send_json(200, {"unlocked": bool(row and file_unlocked(h, row))})
 
 
 def api_file_download(h, file_id):
-    if not files_unlocked(h):
-        # 주소를 직접 열었을 때도 비밀번호 없이 받을 수 없게 한다.
-        raise ApiError(403, "자료실 비밀번호를 먼저 입력해 주세요.")
-    with db() as c:
-        row = c.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
+    row = file_pw_row(file_id)
     if not row:
         raise ApiError(404, "파일을 찾을 수 없습니다.")
+    if not file_unlocked(h, row):
+        # 주소를 직접 열었을 때도 비밀번호 없이 받을 수 없게 한다.
+        raise ApiError(403, "자료실 비밀번호를 먼저 입력해 주세요.")
     path = os.path.join(FILES_DIR, row["stored"])
     if not os.path.isfile(path):
         raise ApiError(404, "파일을 찾을 수 없습니다.")
@@ -605,7 +654,8 @@ def api_admin_data(h):
         tickets = [dict(r) for r in c.execute("SELECT * FROM tickets ORDER BY created_at DESC, rowid DESC")]
         sessions = [session_row(r) for r in c.execute("SELECT * FROM rsessions ORDER BY created_at DESC LIMIT 50")]
         files = [{"id": r["id"], "name": r["name"], "category": r["category"], "size": human_size(r["size"]),
-                  "desc": r["desc"], "date": r["date"]} for r in c.execute("SELECT * FROM files ORDER BY date DESC, rowid DESC")]
+                  "desc": r["desc"], "date": r["date"], "ownPw": bool(r["pw"])}
+                 for r in c.execute("SELECT * FROM files ORDER BY date DESC, rowid DESC")]
     for t in tickets:
         t["createdAt"] = t.pop("created_at")
     h.send_json(200, {"site": get_setting("site", DEFAULT_SITE), "tickets": tickets, "sessions": sessions,
@@ -619,7 +669,23 @@ def api_files_password(h):
     if not isinstance(pw, str) or not (4 <= len(pw) <= 100) or pw != pw.strip():
         raise ApiError(400, "자료실 비밀번호는 앞뒤 공백 없이 4~100자로 정해 주세요.")
     set_setting("files_pw", hash_password(pw))
-    drop_all_files_tokens()  # 바꾸면 기존에 열어 둔 브라우저도 다시 입력해야 함
+    drop_common_grants()  # 바꾸면 기존에 열어 둔 브라우저도 다시 입력해야 함
+    h.send_json(200, {"ok": True})
+
+
+def api_file_password(h, fid):
+    """파일별 비밀번호 설정. 빈 값이면 개별 비밀번호를 없애고 공통 비밀번호를 쓴다."""
+    h.require_admin()
+    d = h.read_json()
+    pw = d.get("password")
+    if not isinstance(pw, str) or len(pw) > 100 or pw != pw.strip() or (pw and len(pw) < 4):
+        raise ApiError(400, "파일 비밀번호는 앞뒤 공백 없이 4~100자로 정해 주세요.")
+    if not file_pw_row(fid):
+        raise ApiError(404, "파일을 찾을 수 없습니다.")
+    value = json.dumps(hash_password(pw)) if pw else None
+    with _db_lock, db() as c:
+        c.execute("UPDATE files SET pw=? WHERE id=?", (value, fid))
+    drop_file_grants(fid)
     h.send_json(200, {"ok": True})
 
 
@@ -706,13 +772,14 @@ def api_file_upload(h):
         raise ApiError(400, "업로드가 중간에 끊겼습니다.")
     os.replace(tmp, os.path.join(FILES_DIR, stored))
     with _db_lock, db() as c:
-        c.execute("INSERT INTO files VALUES (?,?,?,?,?,?,?)",
+        c.execute("INSERT INTO files (id, name, category, size, desc, date, stored) VALUES (?,?,?,?,?,?,?)",
                   (fid, name, category, n, desc, now_kst().strftime("%Y-%m-%d"), stored))
     h.send_json(201, {"id": fid})
 
 
 def api_file_delete(h, fid):
     h.require_admin()
+    drop_file_grants(fid)
     with _db_lock, db() as c:
         row = c.execute("SELECT stored FROM files WHERE id=?", (fid,)).fetchone()
         c.execute("DELETE FROM files WHERE id=?", (fid,))
@@ -751,6 +818,7 @@ ROUTE_PATTERNS = [
     (("PATCH", re.compile(r"^/admin/sessions/(\d{6})$")), api_session_update),
     (("DELETE", re.compile(r"^/admin/sessions/(\d{6})$")), api_session_delete),
     (("DELETE", re.compile(r"^/admin/files/(f[0-9a-f]{12})$")), api_file_delete),
+    (("PUT", re.compile(r"^/admin/files/(f[0-9a-f]{12})/password$")), api_file_password),
 ]
 
 
